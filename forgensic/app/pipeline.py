@@ -1473,7 +1473,15 @@ def _build_npv_focus_tuning() -> Dict[str, Any]:
         # Threshold must sit above that 3.25 ceiling so a candidate needs genuine
         # corroborating evidence (erased_text_bonus or a real recompression signature) to
         # pass, not just "this patch is emptier than a ring that happens to contain ink".
-        "score_threshold": 3.5,
+        #
+        # 4.0 is the ceiling, not a preference. Measured over the 94 unique NHA
+        # pilot documents, raising 3.5 -> 4.0 cuts C4 regions by 73% (472 -> 129)
+        # and clears 7 documents that were being flagged on nothing. Going one
+        # step further to 4.5 buys only 3 more documents and drops the known
+        # forged reference to zero regions, i.e. it is no longer detected at all.
+        # C4 is currently the ONLY category still firing on that reference -- the
+        # C9 tightening removed the other one -- so there is no margin above 4.0.
+        "score_threshold": 4.0,
         "min_region_area": 240,
         "ring_var_ratio": 0.55,
         "ring_grad_ratio": 0.55,
