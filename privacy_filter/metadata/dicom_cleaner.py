@@ -106,6 +106,27 @@ NON_TEXT_VRS = {
 class DicomCleaner:
     """
     DICOM metadata deidentifier.
+
+    Two engines:
+
+    ``legacy`` (the default) keeps this cleaner's own behaviour: a curated
+    PHI tag list, freshly random UIDs, date normalisation. Nothing about it
+    changes in this seam.
+
+    ``tanuh`` delegates to the shared Tanuh profile
+    (TANUH-AI/tanuh-deidentifier, ``tanuh-dicom-v1``): allow-list tag
+    removal, HMAC pseudonyms, deterministic 2.25 UID remapping, per-patient
+    date shifts with time-of-day dropped, and an age cap. It needs the HMAC
+    key pseudonyms derive from, and it is fail-closed — there is no option
+    to keep private tags, skip UIDs or skip dates, so the three legacy flags
+    must be left at their True defaults. The output is marked with
+    ``PatientIdentityRemoved`` and ``DeidentificationMethod`` and left for
+    the shared audit to verify.
+
+    Which engine a deployment should run is an open decision (see
+    docs/tanuh-deidentifier-migration.md): the tanuh engine changes
+    identifier and UID behaviour, and both sides need the same key for
+    linkage. Until that is decided, ``legacy`` stays the default.
     """
 
     def __init__(
@@ -113,13 +134,34 @@ class DicomCleaner:
         regenerate_uids: bool = True,
         remove_private_tags: bool = True,
         scrub_dates: bool = True,
+        engine: str = "legacy",
+        key: bytes | None = None,
     ):
+
+        if engine not in ("legacy", "tanuh"):
+            raise ValueError(f"unknown engine {engine!r}: 'legacy' or 'tanuh'")
+
+        if engine == "tanuh":
+            if not (regenerate_uids and remove_private_tags and scrub_dates):
+                raise ValueError(
+                    "the tanuh engine is fail-closed: UIDs, private tags and dates "
+                    "are always handled; the legacy flags cannot turn those off"
+                )
+            if not key:
+                raise ValueError(
+                    "the tanuh engine needs the HMAC key pseudonyms and date shifts "
+                    "derive from; see docs/tanuh-deidentifier-migration.md"
+                )
 
         self.regenerate_uids = regenerate_uids
 
         self.remove_private_tags = remove_private_tags
 
         self.scrub_dates = scrub_dates
+
+        self.engine = engine
+
+        self.key = key
 
     def clean(
         self,
@@ -128,6 +170,9 @@ class DicomCleaner:
         """
         Deidentify DICOM dataset.
         """
+
+        if self.engine == "tanuh":
+            return self._clean_tanuh(ds)
 
         report = RedactionReport()
 
@@ -196,6 +241,56 @@ class DicomCleaner:
         )
 
         return report
+
+    def _clean_tanuh(
+        self,
+        ds: Dataset,
+    ) -> tuple[Dataset, RedactionReport]:
+        """
+        De-identify under the shared Tanuh profile (tanuh-dicom-v1).
+        """
+
+        try:
+
+            from tanuh_deidentifier import __version__ as tanuh_version
+
+            from tanuh_deidentifier.profile import PROFILE_VERSION, apply
+
+        except ImportError as error:
+
+            raise ImportError(
+
+                "the tanuh engine requires tanuh-deidentifier: "
+                "pip install -r requirements-tanuh.txt"
+
+            ) from error
+
+        result = apply(
+            ds,
+            self.key,
+        )
+
+        ds.PatientIdentityRemoved = "YES"
+
+        ds.DeidentificationMethod = (
+            f"Tanuh shared profile {PROFILE_VERSION} ({tanuh_version})"
+        )
+
+        report = RedactionReport(
+
+            metadata_removed=result.removed,
+
+            redaction_methods=[
+
+                RedactionMethod.METADATA_STRIP,
+
+                RedactionMethod.UID_REGENERATION,
+
+            ],
+
+        )
+
+        return ds, report
 
     @staticmethod
     def _ensure_file_meta(ds):
