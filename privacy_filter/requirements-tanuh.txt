@@ -1,9 +1,0 @@
-# Optional: the shared Tanuh DICOM de-identification profile.
-#
-# Only needed to run the `tanuh` engine of DicomCleaner and its tests
-# (privacy_filter/tests/test_tanuh_engine.py). Deliberately NOT part of the
-# core requirements: this is a private repository, and the desktop and
-# executable builds must not need credentials for it.
-#
-# Install with:  pip install -r requirements-tanuh.txt
-tanuh-deidentifier @ git+https://github.com/TANUH-AI/tanuh-deidentifier.git@v0.1.4

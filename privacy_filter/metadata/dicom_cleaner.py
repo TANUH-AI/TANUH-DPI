@@ -113,8 +113,8 @@ class DicomCleaner:
     PHI tag list, freshly random UIDs, date normalisation. Nothing about it
     changes in this seam.
 
-    ``tanuh`` delegates to the shared Tanuh profile
-    (TANUH-AI/tanuh-deidentifier, ``tanuh-dicom-v1``): allow-list tag
+    ``shared`` delegates to the public shared profile
+    (TANUH-AI/dicom-deidentifier, ``dicom-v1``): allow-list tag
     removal, HMAC pseudonyms, deterministic 2.25 UID remapping, per-patient
     date shifts with time-of-day dropped, and an age cap. It needs the HMAC
     key pseudonyms derive from, and it is fail-closed — there is no option
@@ -124,7 +124,7 @@ class DicomCleaner:
     the shared audit to verify.
 
     Which engine a deployment should run is an open decision (see
-    docs/tanuh-deidentifier-migration.md): the tanuh engine changes
+    docs/dicom-deidentifier-migration.md): the shared engine changes
     identifier and UID behaviour, and both sides need the same key for
     linkage. Until that is decided, ``legacy`` stays the default.
     """
@@ -138,13 +138,13 @@ class DicomCleaner:
         key: bytes | None = None,
     ):
 
-        if engine not in ("legacy", "tanuh"):
-            raise ValueError(f"unknown engine {engine!r}: 'legacy' or 'tanuh'")
+        if engine not in ("legacy", "shared"):
+            raise ValueError(f"unknown engine {engine!r}: 'legacy' or 'shared'")
 
-        if engine == "tanuh":
+        if engine == "shared":
             if not (regenerate_uids and remove_private_tags and scrub_dates):
                 raise ValueError(
-                    "the tanuh engine is fail-closed: UIDs, private tags and dates "
+                    "the shared engine is fail-closed: UIDs, private tags and dates "
                     "are always handled; the legacy flags cannot turn those off"
                 )
             if isinstance(key, str):
@@ -152,8 +152,8 @@ class DicomCleaner:
                 key = key.encode("utf-8")
             if not key:
                 raise ValueError(
-                    "the tanuh engine needs the HMAC key pseudonyms and date shifts "
-                    "derive from; see privacy_filter/docs/tanuh-deidentifier-migration.md"
+                    "the shared engine needs the HMAC key pseudonyms and date shifts "
+                    "derive from; see privacy_filter/docs/dicom-deidentifier-migration.md"
                 )
 
         self.regenerate_uids = regenerate_uids
@@ -174,8 +174,8 @@ class DicomCleaner:
         Deidentify DICOM dataset.
         """
 
-        if self.engine == "tanuh":
-            return self._clean_tanuh(ds)
+        if self.engine == "shared":
+            return self._clean_shared(ds)
 
         report = RedactionReport()
 
@@ -245,12 +245,12 @@ class DicomCleaner:
 
         return report
 
-    def _clean_tanuh(
+    def _clean_shared(
         self,
         ds: Dataset,
     ) -> tuple[Dataset, RedactionReport]:
         """
-        De-identify under the shared Tanuh profile (tanuh-dicom-v1).
+        De-identify under the shared Tanuh profile (dicom-v1).
 
         Raises ValueError for files the profile refuses (no PatientID to
         derive a pseudonym from, or the shared library missing): the caller
@@ -259,16 +259,16 @@ class DicomCleaner:
 
         try:
 
-            from tanuh_deidentifier.profile import PROFILE_VERSION, apply
+            from dicom_deidentifier.profile import PROFILE_VERSION, apply
 
-            from tanuh_deidentifier import __version__ as tanuh_version
+            from dicom_deidentifier import __version__ as shared_version
 
         except ImportError as error:
 
             raise ValueError(
 
-                "the tanuh engine requires tanuh-deidentifier: "
-                "pip install -r privacy_filter/requirements-tanuh.txt"
+                "the shared engine requires dicom-deidentifier: "
+                "pip install -r privacy_filter/requirements-dicom-deid.txt"
 
             ) from error
 
@@ -286,14 +286,14 @@ class DicomCleaner:
             # rather than letting an unfamiliar exception type escape.
             raise ValueError(
 
-                f"the tanuh engine refused this file: {error}"
+                f"the shared engine refused this file: {error}"
 
             ) from error
 
         ds.PatientIdentityRemoved = "YES"
 
         ds.DeidentificationMethod = (
-            f"Tanuh shared profile {PROFILE_VERSION} ({tanuh_version})"
+            f"DICOM de-identification profile {PROFILE_VERSION} ({shared_version})"
         )
 
         # One entity per tag the profile touched, named by keyword only —

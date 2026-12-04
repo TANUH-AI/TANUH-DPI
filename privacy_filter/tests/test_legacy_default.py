@@ -1,6 +1,6 @@
 """Guards the legacy cleaner's default behaviour; runs without any optional dependency.
 
-This file deliberately does not import tanuh_deidentifier: the legacy engine is the
+This file deliberately does not import dicom_deidentifier: the legacy engine is the
 default everywhere, so its guard must run in every environment, including the ones
 ( desktop builds, plain checkouts ) that never install the private shared library.
 """
