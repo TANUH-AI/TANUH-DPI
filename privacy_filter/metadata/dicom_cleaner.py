@@ -147,10 +147,13 @@ class DicomCleaner:
                     "the tanuh engine is fail-closed: UIDs, private tags and dates "
                     "are always handled; the legacy flags cannot turn those off"
                 )
+            if isinstance(key, str):
+                # A key read from an environment variable arrives as text.
+                key = key.encode("utf-8")
             if not key:
                 raise ValueError(
                     "the tanuh engine needs the HMAC key pseudonyms and date shifts "
-                    "derive from; see docs/tanuh-deidentifier-migration.md"
+                    "derive from; see privacy_filter/docs/tanuh-deidentifier-migration.md"
                 )
 
         self.regenerate_uids = regenerate_uids
@@ -248,27 +251,44 @@ class DicomCleaner:
     ) -> tuple[Dataset, RedactionReport]:
         """
         De-identify under the shared Tanuh profile (tanuh-dicom-v1).
+
+        Raises ValueError for files the profile refuses (no PatientID to
+        derive a pseudonym from, or the shared library missing): the caller
+        is expected to fail that one file, never to pass it through.
         """
 
         try:
 
-            from tanuh_deidentifier import __version__ as tanuh_version
-
             from tanuh_deidentifier.profile import PROFILE_VERSION, apply
+
+            from tanuh_deidentifier import __version__ as tanuh_version
 
         except ImportError as error:
 
-            raise ImportError(
+            raise ValueError(
 
                 "the tanuh engine requires tanuh-deidentifier: "
-                "pip install -r requirements-tanuh.txt"
+                "pip install -r privacy_filter/requirements-tanuh.txt"
 
             ) from error
 
-        result = apply(
-            ds,
-            self.key,
-        )
+        try:
+
+            result = apply(
+                ds,
+                self.key,
+            )
+
+        except Exception as error:
+
+            # ProfileError and friends: the file cannot be de-identified under
+            # the shared profile. Fail closed with a typed, catchable error
+            # rather than letting an unfamiliar exception type escape.
+            raise ValueError(
+
+                f"the tanuh engine refused this file: {error}"
+
+            ) from error
 
         ds.PatientIdentityRemoved = "YES"
 
@@ -276,17 +296,41 @@ class DicomCleaner:
             f"Tanuh shared profile {PROFILE_VERSION} ({tanuh_version})"
         )
 
+        # One entity per tag the profile touched, named by keyword only —
+        # values never travel into a report.
+        detected = [
+
+            PHIEntity(
+
+                label="dicom_metadata",
+
+                confidence=1.0,
+
+                source=PHISource.DICOM_TAG,
+
+                metadata_key=keyword,
+
+            )
+
+            for keyword in (*result.removed_keywords, *result.replaced_keywords)
+
+        ]
+
+        methods = []
+
+        if result.removed:
+            methods.append(RedactionMethod.METADATA_STRIP)
+
+        if result.uids_remapped:
+            methods.append(RedactionMethod.UID_REGENERATION)
+
         report = RedactionReport(
 
             metadata_removed=result.removed,
 
-            redaction_methods=[
+            redaction_methods=methods,
 
-                RedactionMethod.METADATA_STRIP,
-
-                RedactionMethod.UID_REGENERATION,
-
-            ],
+            detected_phi=detected,
 
         )
 

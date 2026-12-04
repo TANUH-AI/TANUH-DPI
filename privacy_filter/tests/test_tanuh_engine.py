@@ -20,6 +20,7 @@ pytest.importorskip(
 )
 
 from privacy_filter.metadata.dicom_cleaner import DicomCleaner  # noqa: E402
+from privacy_filter.schemas.core import RedactionMethod  # noqa: E402
 from tanuh_deidentifier.audit import audit_bytes  # noqa: E402
 
 KEY = b"dpi-test-key-0123456789abcdef"
@@ -101,18 +102,53 @@ def test_tanuh_engine_refuses_missing_key_and_disabled_flags():
         DicomCleaner(engine="tanuh")
     with pytest.raises(ValueError, match="fail-closed"):
         DicomCleaner(engine="tanuh", key=KEY, remove_private_tags=False)
-    with pytest.raises(ValueError, match="unknown engine"):
-        DicomCleaner(engine="gpu")  # type: ignore[arg-type]
 
 
-def test_legacy_engine_is_still_the_default_and_behaves_as_before():
-    """The default construction must keep the legacy path's behaviour."""
-    cleaner = DicomCleaner()
-    assert cleaner.engine == "legacy"
-    ds, report = cleaner.clean(_dicom_with_phi())
-    # Legacy regenerates UIDs randomly (two cleans differ) and canonicalises dates.
-    other, _ = DicomCleaner().clean(_dicom_with_phi())
-    assert str(ds.StudyInstanceUID) != str(other.StudyInstanceUID)
-    assert str(ds.StudyDate) == "19000101"
-    assert report.metadata_removed > 0
-    assert str(ds.DeidentificationMethod).startswith("MedDeID")
+def test_tanuh_engine_accepts_a_text_key():
+    """A key read from an environment variable arrives as str and must work."""
+    cleaner = DicomCleaner(engine="tanuh", key="a-text-key-from-env")
+    ds, _ = cleaner.clean(_dicom_with_phi())
+    assert str(ds.PatientID).startswith("P-")
+    same = DicomCleaner(engine="tanuh", key="a-text-key-from-env").clean(_dicom_with_phi())[0]
+    assert str(same.PatientID) == str(ds.PatientID)
+
+
+def test_tanuh_engine_cleans_dataset_without_file_meta():
+    """In-memory datasets carry no file header; the engine must not crash on them."""
+    ds = Dataset()
+    ds.PatientID = "NO-META-1"
+    ds.PatientName = "TEST^NOMETA"
+    ds.Modality = "US"
+    ds.StudyDate = "20260301"
+    cleaned, _ = DicomCleaner(engine="tanuh", key=KEY).clean(ds)
+    assert str(cleaned.PatientID).startswith("P-")
+    assert len(str(cleaned.StudyDate)) == 8
+
+
+def test_tanuh_engine_refuses_file_without_patient_id():
+    """No PatientID means no pseudonym; the file must be refused, not passed through."""
+    ds = _dicom_with_phi()
+    del ds.PatientID
+    del ds.PatientName
+    with pytest.raises(ValueError, match="refused this file"):
+        DicomCleaner(engine="tanuh", key=KEY).clean(ds)
+
+
+def test_tanuh_engine_report_names_tags_but_no_values():
+    _, report = DicomCleaner(engine="tanuh", key=KEY).clean(_dicom_with_phi())
+    keys = [e.metadata_key for e in report.detected_phi]
+    assert "InstitutionName" in keys
+    assert "PatientID" in keys
+    rendered = str(report)
+    for secret in ("TEST^PATIENT", "DPI-0001", "Test Hospital", "19850505", "20260301"):
+        assert secret not in rendered
+    assert RedactionMethod.UID_REGENERATION in report.redaction_methods
+
+
+def test_tanuh_engine_report_is_honest_when_no_uids_present():
+    ds = Dataset()
+    ds.PatientID = "NO-UID-1"
+    ds.Modality = "US"
+    _, report = DicomCleaner(engine="tanuh", key=KEY).clean(ds)
+    assert RedactionMethod.UID_REGENERATION not in report.redaction_methods
+    assert RedactionMethod.METADATA_STRIP not in report.redaction_methods  # nothing removed

@@ -6,4 +6,4 @@
 # executable builds must not need credentials for it.
 #
 # Install with:  pip install -r requirements-tanuh.txt
-tanuh-deidentifier @ git+https://github.com/TANUH-AI/tanuh-deidentifier.git@v0.1.3
+tanuh-deidentifier @ git+https://github.com/TANUH-AI/tanuh-deidentifier.git@v0.1.4

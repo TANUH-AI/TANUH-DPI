@@ -62,6 +62,19 @@ Run them:
    `conformance` job does it: `TANUH_GH_PAT` secret + `DEID_CONFORMANCE_ENABLED`
    variable).
 
+## Known issues in the legacy engine (found in review, out of scope here)
+
+The tanuh engine avoids both by construction; fixing them in legacy is the owner's call:
+
+1. **`clean_file` keeps the original SOP Instance UID in the file header.**
+   `_regenerate_uids` rewrites `SOPInstanceUID` on the dataset, but `_ensure_file_meta`
+   leaves an existing `MediaStorageSOPInstanceUID` untouched — so a file read from disk
+   carries its original instance UID in the header, which links the output back to the
+   source record.
+2. **`_mark_deidentified` always writes `BurnedInAnnotation = "NO"`**, even when the
+   source said `YES`. The shared profile keeps the tag as-is precisely so a declared
+   burned-in annotation stays visible for review.
+
 ## Reference
 
 - Shared profile implementation: TANUH-AI/tanuh-deidentifier (private),
