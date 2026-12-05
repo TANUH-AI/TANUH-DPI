@@ -43,6 +43,16 @@ except ImportError:
 
 OCR_ENABLED = True
 
+# OCR inside the detectors, as opposed to OCR for the human-readable findings
+# text. Hardcoded off on purpose, like PIPELINE_PRESET: every npv_focus
+# threshold and the PASS/REVIEW rule were tuned with detector OCR off, and
+# turning it on changes what the detectors find -- over the 94 unique NHA
+# pilot documents it drops the auto-clear rate from 67% to 45%. OCR_ENABLED
+# (and the API's ocr_enabled field) still controls the findings-summary text,
+# so the web UI keeps its quoted snippets while every caller -- web worker,
+# desktop GUI, batch runs -- renders the same verdict for the same document.
+DETECTION_OCR_ENABLED = False
+
 
 def set_ocr_enabled(enabled: bool) -> None:
     global OCR_ENABLED
@@ -935,7 +945,7 @@ def _component_stats(mask: np.ndarray, min_area: int = 200) -> List[Dict[str, An
 
 
 def _ocr_token_boxes(gray: np.ndarray) -> List[Tuple[int, int, int, int]]:
-    if not OCR_ENABLED or pytesseract is None or Image is None:
+    if not DETECTION_OCR_ENABLED or pytesseract is None or Image is None:
         return []
     try:
         data = pytesseract.image_to_data(Image.fromarray(gray), output_type=pytesseract.Output.DICT)
@@ -1057,7 +1067,7 @@ def _jpeg_block_bonus(page: DocumentPage, gray: np.ndarray, box: Tuple[int, int,
 
 
 def _ocr_similarity(gray: np.ndarray, box_a: Tuple[int, int, int, int], box_b: Tuple[int, int, int, int]) -> float:
-    if not OCR_ENABLED:
+    if not DETECTION_OCR_ENABLED:
         return 1.0
     if pytesseract is None or Image is None:
         return 0.0
