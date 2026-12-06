@@ -43,6 +43,16 @@ except ImportError:
 
 OCR_ENABLED = True
 
+# OCR inside the detectors, as opposed to OCR for the human-readable findings
+# text. Hardcoded off on purpose, like PIPELINE_PRESET: every npv_focus
+# threshold and the PASS/REVIEW rule were tuned with detector OCR off, and
+# turning it on changes what the detectors find -- over the 94 unique NHA
+# pilot documents it drops the auto-clear rate from 67% to 45%. OCR_ENABLED
+# (and the API's ocr_enabled field) still controls the findings-summary text,
+# so the web UI keeps its quoted snippets while every caller -- web worker,
+# desktop GUI, batch runs -- renders the same verdict for the same document.
+DETECTION_OCR_ENABLED = False
+
 
 def set_ocr_enabled(enabled: bool) -> None:
     global OCR_ENABLED
@@ -935,7 +945,7 @@ def _component_stats(mask: np.ndarray, min_area: int = 200) -> List[Dict[str, An
 
 
 def _ocr_token_boxes(gray: np.ndarray) -> List[Tuple[int, int, int, int]]:
-    if not OCR_ENABLED or pytesseract is None or Image is None:
+    if not DETECTION_OCR_ENABLED or pytesseract is None or Image is None:
         return []
     try:
         data = pytesseract.image_to_data(Image.fromarray(gray), output_type=pytesseract.Output.DICT)
@@ -1057,7 +1067,7 @@ def _jpeg_block_bonus(page: DocumentPage, gray: np.ndarray, box: Tuple[int, int,
 
 
 def _ocr_similarity(gray: np.ndarray, box_a: Tuple[int, int, int, int], box_b: Tuple[int, int, int, int]) -> float:
-    if not OCR_ENABLED:
+    if not DETECTION_OCR_ENABLED:
         return 1.0
     if pytesseract is None or Image is None:
         return 0.0
@@ -1473,7 +1483,15 @@ def _build_npv_focus_tuning() -> Dict[str, Any]:
         # Threshold must sit above that 3.25 ceiling so a candidate needs genuine
         # corroborating evidence (erased_text_bonus or a real recompression signature) to
         # pass, not just "this patch is emptier than a ring that happens to contain ink".
-        "score_threshold": 3.5,
+        #
+        # 4.0 is the ceiling, not a preference. Measured over the 94 unique NHA
+        # pilot documents, raising 3.5 -> 4.0 cuts C4 regions by 73% (472 -> 129)
+        # and clears 7 documents that were being flagged on nothing. Going one
+        # step further to 4.5 buys only 3 more documents and drops the known
+        # forged reference to zero regions, i.e. it is no longer detected at all.
+        # C4 is currently the ONLY category still firing on that reference -- the
+        # C9 tightening removed the other one -- so there is no margin above 4.0.
+        "score_threshold": 4.0,
         "min_region_area": 240,
         "ring_var_ratio": 0.55,
         "ring_grad_ratio": 0.55,
