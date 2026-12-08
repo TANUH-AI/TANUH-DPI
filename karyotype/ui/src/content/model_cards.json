@@ -1,0 +1,797 @@
+{
+ "notice": {
+  "title": "AI notice",
+  "summary": "This tool uses AI models to propose a karyotype from a metaphase image. It finds, outlines, classifies and pairs the chromosomes and lists candidate abnormalities. It is a research prototype: every result is a suggestion for a qualified cytogeneticist to check.",
+  "intended": [
+   "Research and method development on G-banded human metaphase spreads.",
+   "Assisting a trained cytogeneticist, who reviews, corrects and signs off every chromosome, pair and finding.",
+   "Pointing the reviewer to low-confidence chromosomes and candidate abnormalities first.",
+   "Teaching and demonstration with images the team is permitted to use."
+  ],
+  "not_intended": [
+   "Diagnosis, screening or any treatment decision.",
+   "Reports to patients or clinicians without expert review and sign-off.",
+   "Use as a medical device: it is not validated and has no regulatory clearance.",
+   "Images it was not tested on: other stains, inverted images, non-human cells, or labs and scanners not yet evaluated.",
+   "Relying on structural findings: they are low-confidence candidates only."
+  ],
+  "review": "Automatic findings are capped at medium confidence. Only chromosomes a person has verified can be graded high.",
+  "ethics": [
+   [
+    "Expert review required",
+    "Every chromosome, pair and finding is a suggestion. A qualified cytogeneticist checks and signs off the result; the tool never reports on its own."
+   ],
+   [
+    "Automation bias",
+    "Confident-looking output can still be wrong. The tool shows its confidence, flags uncertain chromosomes and caps automatic findings at medium confidence so that they are checked, not trusted."
+   ],
+   [
+    "Patient privacy",
+    "Use de-identified images only. Microscope images can carry burned-in labels with patient details; remove or mask them before upload."
+   ],
+   [
+    "Training data",
+    "The models learned from one public dataset of G-banded metaphase images. How well they work for other laboratories, staining protocols, scanners and populations is not yet known."
+   ],
+   [
+    "Regulatory status",
+    "This is a research prototype. It is not a medical device and has no regulatory clearance."
+   ]
+  ]
+ },
+ "flow": [
+  {
+   "step": 1,
+   "stage": "Detection",
+   "name": "Chromosome Detector",
+   "note": "",
+   "slug": "chromosome-detector",
+   "fallback": ""
+  },
+  {
+   "step": 2,
+   "stage": "Masks",
+   "name": "Chromosome Mask Model",
+   "note": "",
+   "slug": "chromosome-mask-model",
+   "fallback": "SAM2.1 Mask Fallback"
+  },
+  {
+   "step": 3,
+   "stage": "Classification",
+   "name": "Chromosome Classifier",
+   "note": "",
+   "slug": "chromosome-classifier",
+   "fallback": ""
+  },
+  {
+   "step": 4,
+   "stage": "Orientation",
+   "name": "p/q Orientation Model",
+   "note": "",
+   "slug": "p-q-orientation-model",
+   "fallback": ""
+  }
+ ],
+ "cards": [
+  {
+   "slug": "chromosome-detector",
+   "step": 1,
+   "stage": "Detection",
+   "status": "In use",
+   "tone": "ok",
+   "benchmarks": [
+    {
+     "metric": "Exact chromosome count, unseen patients",
+     "value": "77.7 %",
+     "ci": "",
+     "measured_on": "193 test images from patients not seen in training; compared with dataset annotations"
+    },
+    {
+     "metric": "Exact chromosome count, all test images",
+     "value": "80.9 %",
+     "ci": "",
+     "measured_on": "722 test images, some from patients also seen in training; compared with dataset annotations"
+    },
+    {
+     "metric": "Count within ±1",
+     "value": "97.8 %",
+     "ci": "",
+     "measured_on": "722 test images; compared with dataset annotations"
+    },
+    {
+     "metric": "Box mAP50-95",
+     "value": "0.861",
+     "ci": "",
+     "measured_on": "722 test images; compared with dataset annotations"
+    }
+   ],
+   "name": "Chromosome Detector",
+   "tagline": "Finds every chromosome in a G-banded metaphase image and draws a box around it.",
+   "overview": [
+    [
+     "Model name",
+     "Chromosome Detector"
+    ],
+    [
+     "Version",
+     "1.0"
+    ],
+    [
+     "Model type",
+     "Object detector (convolutional neural network)"
+    ],
+    [
+     "Architecture",
+     "YOLOv8x (Ultralytics), one class"
+    ],
+    [
+     "Parameters",
+     "68.2 million"
+    ],
+    [
+     "Input",
+     "G-banded metaphase spread image, resized to 1024 px"
+    ],
+    [
+     "Output",
+     "One box and a confidence score per chromosome"
+    ],
+    [
+     "Developer",
+     "TANUH"
+    ],
+    [
+     "Licence",
+     "Research use only. Built on Ultralytics YOLOv8 (AGPL-3.0)"
+    ]
+   ],
+   "use_cases": [
+    "Locating each chromosome in a metaphase spread.",
+    "Giving the chromosome count that the karyotype starts from.",
+    "Supplying boxes to the mask model and the classifier."
+   ],
+   "target_users": [
+    "Cytogeneticists reviewing karyotypes.",
+    "Researchers developing karyotyping methods."
+   ],
+   "out_of_scope": [
+    "A final chromosome count without human review.",
+    "Images other than G-banded human metaphase spreads.",
+    "Separating chromosomes that cross each other."
+   ],
+   "architecture": [
+    [
+     "Backbone",
+     "CSPDarknet with C2f blocks"
+    ],
+    [
+     "Neck",
+     "PAN-FPN feature pyramid, three scales"
+    ],
+    [
+     "Head",
+     "Anchor-free, separate box and confidence branches"
+    ],
+    [
+     "Classes",
+     "One (\"chromosome\"); the 24 types are left to the classifier"
+    ],
+    [
+     "Post-processing",
+     "Confidence of at least 0.45, then non-maximum suppression at IoU 0.7"
+    ]
+   ],
+   "diagram": [
+    "Metaphase image (1024 px)",
+    "Backbone: CSPDarknet (C2f)",
+    "Neck: PAN-FPN, three scales",
+    "Head: anchor-free box + confidence",
+    "Boxes after filtering and NMS"
+   ],
+   "training": [
+    [
+     "Dataset",
+     "Public dataset of G-banded metaphase images with annotated boxes (24 types merged into one class)"
+    ],
+    [
+     "Training images",
+     "About 3,400"
+    ],
+    [
+     "Initialisation",
+     "YOLOv8x pretrained on COCO"
+    ],
+    [
+     "Image size",
+     "1024 px"
+    ],
+    [
+     "Final weights",
+     "Average of the 7 best epochs, chosen on validation images"
+    ]
+   ],
+   "features": [
+    "Detects all chromosomes as one class, so the type is decided by a separate classifier that the reviewer can correct.",
+    "Weak detections just below the threshold are kept as a warning of a possibly missed chromosome.",
+    "Averaging the best epochs gives steadier boxes than any single epoch."
+   ],
+   "limits": [
+    [
+     "Touching and crossing chromosomes",
+     "They can be missed or merged; about 1 image in 5 has a count off by one or more."
+    ],
+    [
+     "Patient overlap in training",
+     "Some test patients were also in the training data, so the all-images figures are optimistic. The unseen-patient figure is the fair one."
+    ],
+    [
+     "Other laboratories",
+     "Not yet measured on images from other labs, microscopes or scanners."
+    ]
+   ]
+  },
+  {
+   "slug": "chromosome-mask-model",
+   "step": 2,
+   "stage": "Masks",
+   "status": "In use",
+   "tone": "ok",
+   "benchmarks": [
+    {
+     "metric": "Mask mAP50-95",
+     "value": "0.870",
+     "ci": "",
+     "measured_on": "516 test images; compared with AI-generated reference masks, not expert outlines"
+    },
+    {
+     "metric": "Panoptic quality (PQ)",
+     "value": "0.898",
+     "ci": "",
+     "measured_on": "516 test images; compared with AI-generated reference masks, not expert outlines"
+    },
+    {
+     "metric": "Aggregated Jaccard index (AJI)",
+     "value": "0.886",
+     "ci": "",
+     "measured_on": "516 test images; compared with AI-generated reference masks, not expert outlines"
+    }
+   ],
+   "name": "Chromosome Mask Model",
+   "tagline": "Draws a pixel outline (mask) of each chromosome so it can be straightened, measured and placed in the karyogram.",
+   "overview": [
+    [
+     "Model name",
+     "Chromosome Mask Model"
+    ],
+    [
+     "Version",
+     "1.0"
+    ],
+    [
+     "Model type",
+     "Instance mask model (convolutional neural network)"
+    ],
+    [
+     "Architecture",
+     "YOLOv8l-seg (Ultralytics), one class"
+    ],
+    [
+     "Parameters",
+     "45.9 million"
+    ],
+    [
+     "Input",
+     "G-banded metaphase spread image, resized to 1024 px"
+    ],
+    [
+     "Output",
+     "One pixel mask per chromosome, with a quality grade"
+    ],
+    [
+     "Developer",
+     "TANUH"
+    ],
+    [
+     "Licence",
+     "Research use only. Built on Ultralytics YOLOv8 (AGPL-3.0)"
+    ]
+   ],
+   "use_cases": [
+    "Outlining each chromosome for straightening and length measurement.",
+    "Drawing chromosomes in the karyogram."
+   ],
+   "target_users": [
+    "Cytogeneticists reviewing karyotypes.",
+    "Researchers developing karyotyping methods."
+   ],
+   "out_of_scope": [
+    "Separating chromosomes that cross each other.",
+    "Exact boundary measurements for a report."
+   ],
+   "architecture": [
+    [
+     "Backbone and neck",
+     "CSPDarknet (C2f) with a PAN-FPN pyramid"
+    ],
+    [
+     "Head",
+     "Box branch plus 32 mask coefficients per chromosome"
+    ],
+    [
+     "Mask branch",
+     "32 prototype masks, combined per chromosome"
+    ],
+    [
+     "Quality check",
+     "Each mask is graded ok, low quality or rejected"
+    ]
+   ],
+   "diagram": [
+    "Metaphase image (1024 px)",
+    "Backbone + neck (YOLOv8l)",
+    "Box head + mask coefficients",
+    "32 prototype masks",
+    "One mask per chromosome + quality grade"
+   ],
+   "training": [
+    [
+     "Dataset",
+     "The same public dataset, split by patient"
+    ],
+    [
+     "Training images",
+     "2,321"
+    ],
+    [
+     "Training masks",
+     "Made automatically by SAM2.1 from the annotated boxes and filtered by quality checks. They are AI-generated, not drawn by experts."
+    ],
+    [
+     "Initialisation",
+     "YOLOv8l-seg pretrained on COCO"
+    ],
+    [
+     "Hardware",
+     "One NVIDIA H200 GPU, about 1 hour"
+    ],
+    [
+     "Model selection",
+     "Best epoch on validation images; test images used once"
+    ]
+   ],
+   "features": [
+    "Every mask carries a quality grade that the reviewer sees.",
+    "If this model is unavailable, the tool falls back to SAM2.1 and then to a simple box-threshold mask, and always says which one was used."
+   ],
+   "limits": [
+    [
+     "No expert reference",
+     "All scores compare with AI-generated masks, not with outlines drawn by experts."
+    ],
+    [
+     "Crowded spreads",
+     "Trained mostly on images without overlapping chromosomes; extra mask fragments can appear where chromosomes touch."
+    ]
+   ]
+  },
+  {
+   "slug": "sam2-1-mask-fallback",
+   "step": 2,
+   "stage": "Masks",
+   "status": "Fallback",
+   "tone": "info",
+   "benchmarks": [
+    {
+     "metric": "Masks passing the quality check",
+     "value": "79.4 %",
+     "ci": "",
+     "measured_on": "225,212 chromosomes in 4,900 images, made with the larger SAM2.1-Base; checked by automatic quality rules (not an accuracy measure)"
+    },
+    {
+     "metric": "Images with every mask accepted",
+     "value": "2.0 %",
+     "ci": "",
+     "measured_on": "4,900 images, SAM2.1-Base; checked by automatic quality rules"
+    }
+   ],
+   "name": "SAM2.1 Mask Fallback",
+   "tagline": "Meta's general-purpose segmentation model, guided by the detector's boxes. Used only when the Chromosome Mask Model is unavailable.",
+   "overview": [
+    [
+     "Model name",
+     "SAM 2.1 (tiny)"
+    ],
+    [
+     "Version",
+     "2.1, used without changes"
+    ],
+    [
+     "Model type",
+     "Promptable segmentation model (vision transformer)"
+    ],
+    [
+     "Architecture",
+     "SAM 2.1 with a Hiera-Tiny image encoder"
+    ],
+    [
+     "Parameters",
+     "39.0 million"
+    ],
+    [
+     "Input",
+     "Metaphase image plus one box per chromosome"
+    ],
+    [
+     "Output",
+     "One mask per box, with a quality grade"
+    ],
+    [
+     "Developer",
+     "Meta AI"
+    ],
+    [
+     "Licence",
+     "Apache-2.0"
+    ]
+   ],
+   "use_cases": [
+    "Backup masks when the Chromosome Mask Model cannot be loaded.",
+    "Making the training masks for the Chromosome Mask Model (offline)."
+   ],
+   "target_users": [
+    "The tool itself, as a backup step.",
+    "Researchers preparing training masks."
+   ],
+   "out_of_scope": [
+    "Use as expert-quality outlines.",
+    "Any chromosome-specific decision: it was never trained on chromosomes."
+   ],
+   "architecture": [
+    [
+     "Image encoder",
+     "Hiera-Tiny, a hierarchical vision transformer"
+    ],
+    [
+     "Prompt encoder",
+     "One box per chromosome, from the detector"
+    ],
+    [
+     "Mask decoder",
+     "Two-way transformer, one mask per box"
+    ],
+    [
+     "Fine-tuning",
+     "None: the published weights are used as they are"
+    ]
+   ],
+   "diagram": [
+    "Metaphase image + detector boxes",
+    "Image encoder: Hiera-Tiny",
+    "Prompt encoder: one box per chromosome",
+    "Mask decoder",
+    "One mask per box + quality grade"
+   ],
+   "training": [
+    [
+     "Trained by",
+     "Meta AI"
+    ],
+    [
+     "Data",
+     "SA-1B and SA-V: general images and videos, no chromosome images"
+    ],
+    [
+     "Chromosome training",
+     "Not fine-tuned on chromosome images"
+    ]
+   ],
+   "features": [
+    "Needs no chromosome training: the detector's boxes tell it where to look.",
+    "The same model family made the training masks for the Chromosome Mask Model."
+   ],
+   "limits": [
+    [
+     "Touching chromosomes",
+     "The main failure: 91 % of the masks rejected by the quality check are touching or crossing chromosomes."
+    ],
+    [
+     "Long chromosomes",
+     "Long chromosomes pass the check less often (chromosome 1: 61 %; small chromosomes: 80-92 %)."
+    ],
+    [
+     "General-purpose model",
+     "Never trained on chromosome images."
+    ]
+   ]
+  },
+  {
+   "slug": "chromosome-classifier",
+   "step": 3,
+   "stage": "Classification",
+   "status": "In use",
+   "tone": "ok",
+   "benchmarks": [
+    {
+     "metric": "Accuracy, unseen patients",
+     "value": "99.68 %",
+     "ci": "",
+     "measured_on": "8,880 chromosomes in 193 test images from patients not seen in training, cut from annotated boxes; compared with dataset labels"
+    },
+    {
+     "metric": "Images with every chromosome right, unseen patients",
+     "value": "88.1 %",
+     "ci": "",
+     "measured_on": "193 test images; compared with dataset labels"
+    },
+    {
+     "metric": "Accuracy, all test images",
+     "value": "99.79 %",
+     "ci": "",
+     "measured_on": "33,187 chromosomes in 722 test images, some from patients also seen in training; compared with dataset labels"
+    },
+    {
+     "metric": "Accuracy under image changes",
+     "value": "≥ 99.1 %",
+     "ci": "",
+     "measured_on": "1,840 chromosomes in 40 test images with blur, noise, contrast, rotation, scale and JPEG changes; compared with dataset labels"
+    }
+   ],
+   "name": "Chromosome Classifier",
+   "tagline": "Assigns each chromosome to one of the 24 human chromosome types (1-22, X, Y).",
+   "overview": [
+    [
+     "Model name",
+     "Chromosome Classifier"
+    ],
+    [
+     "Version",
+     "1.0"
+    ],
+    [
+     "Model type",
+     "Image classifier (convolutional neural network)"
+    ],
+    [
+     "Architecture",
+     "ConvNeXt-Small"
+    ],
+    [
+     "Parameters",
+     "49.5 million"
+    ],
+    [
+     "Input",
+     "One chromosome crop, turned upright, 224 × 224 px"
+    ],
+    [
+     "Output",
+     "Scores for the 24 types; the top 3 are shown"
+    ],
+    [
+     "Developer",
+     "TANUH"
+    ],
+    [
+     "Licence",
+     "Research use only. Built on torchvision ConvNeXt (BSD-3)"
+    ]
+   ],
+   "use_cases": [
+    "Proposing a type for every detected chromosome.",
+    "Ranking alternatives so the reviewer can correct a label quickly.",
+    "Feeding the pairing, the karyogram and the candidate findings."
+   ],
+   "target_users": [
+    "Cytogeneticists reviewing karyotypes.",
+    "Researchers developing karyotyping methods."
+   ],
+   "out_of_scope": [
+    "Final labels in a report without review.",
+    "Inverted, non-G-banded or non-human chromosome images.",
+    "Detecting structural changes inside a chromosome."
+   ],
+   "architecture": [
+    [
+     "Stem",
+     "4 × 4 patchify convolution"
+    ],
+    [
+     "Backbone",
+     "ConvNeXt-Small, 4 stages of 3, 3, 27 and 3 blocks"
+    ],
+    [
+     "Block",
+     "7 × 7 depthwise convolution, LayerNorm, inverted-bottleneck MLP"
+    ],
+    [
+     "Head",
+     "Global average pooling, LayerNorm, linear layer to 24 types"
+    ],
+    [
+     "Crop recipe",
+     "Chromosome cut out inside its box, long axis vertical, white background"
+    ]
+   ],
+   "diagram": [
+    "Chromosome crop (224 × 224)",
+    "Stem: 4 × 4 patchify",
+    "ConvNeXt stages (3, 3, 27, 3 blocks)",
+    "Average pooling + LayerNorm",
+    "Linear layer: 24 type scores"
+   ],
+   "training": [
+    [
+     "Dataset",
+     "Public dataset of G-banded metaphase images, all 24 types"
+    ],
+    [
+     "Training data",
+     "Crops of the annotated chromosomes, with small random box shifts"
+    ],
+    [
+     "Initialisation",
+     "ConvNeXt-Small pretrained on ImageNet"
+    ],
+    [
+     "Training",
+     "40 epochs, AdamW, batch 256, label smoothing 0.1"
+    ],
+    [
+     "Model selection",
+     "Best accuracy on validation images"
+    ]
+   ],
+   "features": [
+    "Shows the top 3 types with scores for every chromosome.",
+    "When the reviewer relabels a chromosome, pairs, karyogram and findings are recomputed at once.",
+    "Holds up under common image changes such as blur, noise, contrast and rotation."
+   ],
+   "limits": [
+    [
+     "Scores are not probabilities",
+     "Confidence tops out near 0.91 because of how the model was trained; use it to rank, not as a probability."
+    ],
+    [
+     "Hardest types",
+     "Chromosomes 19, 22, X and Y are confused most often."
+    ],
+    [
+     "Inverted images",
+     "Accuracy falls to 14.5 % when the image is inverted (light chromosomes on a dark background)."
+    ],
+    [
+     "Patient overlap in training",
+     "The all-images accuracy is optimistic; the unseen-patient figure is the fair one."
+    ]
+   ]
+  },
+  {
+   "slug": "p-q-orientation-model",
+   "step": 4,
+   "stage": "Orientation",
+   "status": "In use",
+   "tone": "ok",
+   "benchmarks": [
+    {
+     "metric": "Agreement with the centromere rule",
+     "value": "90.4 %",
+     "ci": "",
+     "measured_on": "1,907 chromosomes in 300 test images with the centromere hidden; compared with the tool's centromere rule, not an expert"
+    },
+    {
+     "metric": "Agreement when marked confident",
+     "value": "95.4 %",
+     "ci": "",
+     "measured_on": "The 85 % of those chromosomes marked confident; compared with the same rule"
+    }
+   ],
+   "name": "p/q Orientation Model",
+   "tagline": "Turns each chromosome so the short arm (p) points up and the long arm (q) points down in the karyogram.",
+   "overview": [
+    [
+     "Model name",
+     "p/q Orientation Model"
+    ],
+    [
+     "Version",
+     "1.0"
+    ],
+    [
+     "Model type",
+     "Statistical model (logistic regression per chromosome type)"
+    ],
+    [
+     "Architecture",
+     "Ridge-regularised logistic regression on the band and width profile, combined with centromere and partner evidence"
+    ],
+    [
+     "Parameters",
+     "About 2,900 (23 types; none for Y)"
+    ],
+    [
+     "Input",
+     "Straightened chromosome, sampled at 64 points along its centre line"
+    ],
+    [
+     "Output",
+     "Direction (as is, or flipped) with a confidence"
+    ],
+    [
+     "Developer",
+     "TANUH"
+    ],
+    [
+     "Licence",
+     "Research use only"
+    ]
+   ],
+   "use_cases": [
+    "Drawing a tidy karyogram with p arms up.",
+    "Choosing a direction when the centromere cannot be measured."
+   ],
+   "target_users": [
+    "Cytogeneticists reading the karyogram.",
+    "Researchers developing karyotyping methods."
+   ],
+   "out_of_scope": [
+    "Locating the centromere.",
+    "Calling structural changes."
+   ],
+   "architecture": [
+    [
+     "Evidence 1",
+     "Centromere estimate: fixes the direction when it can be measured"
+    ],
+    [
+     "Evidence 2",
+     "Type-specific model on the band and width profile"
+    ],
+    [
+     "Evidence 3",
+     "Homologue partner: the two members of a pair are drawn the same way"
+    ],
+    [
+     "Combination",
+     "Evidence added as log-odds; below 0.75 confidence the direction is flagged"
+    ]
+   ],
+   "diagram": [
+    "Straightened chromosome",
+    "Band + width profile (64 points)",
+    "Type model + centromere + partner",
+    "Combined log-odds",
+    "Direction + confidence"
+   ],
+   "training": [
+    [
+     "Data",
+     "Chromosomes with a measurable centromere from 1,500 training images, split by patient"
+    ],
+    [
+     "Reference direction",
+     "The tool's own centromere rule (not checked by an expert)"
+    ],
+    [
+     "Model selection",
+     "Settings chosen on 400 validation images; test images used once"
+    ]
+   ],
+   "features": [
+    "Every direction carries its source and a confidence.",
+    "Directions below 0.75 confidence are flagged for the reviewer."
+   ],
+   "limits": [
+    [
+     "Reference not expert-checked",
+     "Agreement is with the tool's own centromere rule, not with a cytogeneticist."
+    ],
+    [
+     "Weaker types",
+     "Chromosomes 1, 3, 13, 15 and 22 agree about 75-80 % of the time; there is no model for Y."
+    ]
+   ]
+  }
+ ],
+ "updated": "3 December 2026"
+}

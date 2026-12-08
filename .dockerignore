@@ -20,3 +20,8 @@ venv
 pii_test_output
 vector_store
 common/tests
+
+# KaryoAI: model files are mounted at runtime; the UI is built inside the frontend image
+karyotype/MODELS
+karyotype/ui/node_modules
+karyotype/ui/dist
