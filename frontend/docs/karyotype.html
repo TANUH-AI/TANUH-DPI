@@ -54,18 +54,18 @@
                 </ol>
 
                 <h1>4. API</h1>
-                <p>Base path <code>/karyotype/api/v1</code>. Interactive reference: <code>/karyotype/api/v1/docs</code>. Sign-in is not switched on yet: it will follow the platform's authentication model, after which every call needs a developer token as <code>Authorization: Bearer &lt;token&gt;</code>. Until then, upload synthetic or fully de-identified test images only.</p>
+                <p>Base path <code>/karyotype/api/v1</code>. Interactive reference: <code>/karyotype/api/v1/docs</code>. Sign-in is not switched on yet: it will follow the platform's authentication model, after which every call needs a developer token as <code>Authorization: Bearer &lt;token&gt;</code>. Until then, upload synthetic or fully de-identified test images only, and the service accepts a limited number of jobs at a time and images up to 50 megapixels.</p>
                 <ul>
                     <li><code>POST /karyotype/api/v1/jobs</code> (multipart field <code>file</code>) returns a job id</li>
                     <li><code>GET /karyotype/api/v1/jobs/{job_id}</code>: status</li>
                     <li><code>GET /karyotype/api/v1/jobs/{job_id}/results?view=summary</code>: result</li>
                     <li><code>POST /karyotype/api/v1/jobs/{job_id}/corrections</code>: manual corrections</li>
-                    <li><code>GET /karyotype/api/v1/jobs/{job_id}/links/report.docx</code>: a signed download link that expires after a few minutes (also <code>report.pdf</code>, <code>result.json</code>, <code>karyogram.png</code>; <code>/files/</code> instead of <code>/links/</code> returns the file itself)</li>
+                    <li><code>GET /karyotype/api/v1/jobs/{job_id}/files/report.docx</code>: the Word report (also <code>report.pdf</code>, <code>result.json</code>, <code>karyogram.png</code>)</li>
                     <li><code>DELETE /karyotype/api/v1/jobs/{job_id}</code>: remove the job now</li>
                 </ul>
 
                 <h1>5. Privacy &amp; Data Handling</h1>
-                <p>The uploaded file is deleted as soon as it has been analysed. The grayscale image, result and corrections are kept in temporary storage for about an hour after the last change, then removed. Files are kept in private storage; downloads use links that expire after a few minutes. Once sign-in is on, a job can only be read with the token that created it. The image is not sent to any external AI service. Metaphase images can carry burned-in patient identifiers: remove them before uploading.</p>
+                <p>The uploaded file is deleted as soon as it has been analysed. The grayscale image, result and corrections are kept in temporary storage for about an hour after the last change, then removed. Files are kept in private storage and downloaded through the service. Once sign-in is on, a job can only be read with the token that created it. The image is not sent to any external AI service. Metaphase images can carry burned-in patient identifiers: remove them before uploading.</p>
 
                 <h1>6. Limitations</h1>
                 <ul>

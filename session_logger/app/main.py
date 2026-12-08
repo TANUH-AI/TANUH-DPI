@@ -107,7 +107,6 @@ def _check_production_auth_safety():
         "NHCX_AUTH_ENABLED": os.getenv("NHCX_AUTH_ENABLED", "true"),
         "KEYCLOAK_AUTH_ENABLED": os.getenv("KEYCLOAK_AUTH_ENABLED", "true"),
         "FORGENSIC_AUTH_ENABLED": os.getenv("FORGENSIC_AUTH_ENABLED", "true"),
-        "KARYOTYPE_AUTH_ENABLED": os.getenv("KARYOTYPE_AUTH_ENABLED", "true"),
     }
     
     for flag, val in bypass_flags.items():
@@ -923,7 +922,7 @@ def auth_sync(request: Request, db: Session = Depends(get_db)):
 # ══════════════════════════════════════════════════════════════════════════════
 
 class ServiceTokenRequest(BaseModel):
-    service: str  # must be one of pdf2abdm, pdf2nhcx, privacy_filter, forgensic, karyotype
+    service: str  # must be one of pdf2abdm, pdf2nhcx, privacy_filter, forgensic
 
 
 def _get_fernet_cipher() -> Fernet:
@@ -956,8 +955,6 @@ def _issue_jwt_for_service(service: str, name: str, email: str, expiry_days: int
         secret = os.getenv("SECRET_KEY", "")
     elif service == "forgensic":
         secret = os.getenv("FORGENSIC_SECRET_KEY", "")
-    elif service == "karyotype":
-        secret = os.getenv("KARYOTYPE_SECRET_KEY", "")
     else:
         raise ValueError(f"Unknown service: {service}")
     if not secret:
@@ -998,7 +995,7 @@ def generate_service_token(payload: ServiceTokenRequest, request: Request, db: S
         )
 
     # 3. Validate service
-    allowed_services = {"pdf2abdm", "pdf2nhcx", "privacy_filter", "privacy-filter", "forgensic", "karyotype"}
+    allowed_services = {"pdf2abdm", "pdf2nhcx", "privacy_filter", "privacy-filter", "forgensic"}
     if payload.service not in allowed_services:
         raise HTTPException(
             status_code=400,
@@ -1057,8 +1054,7 @@ def generate_service_token(payload: ServiceTokenRequest, request: Request, db: S
             "pdf2abdm": "ABDM_TOKEN_EXPIRY_DAYS",
             "pdf2nhcx": "NHCX_TOKEN_EXPIRY_DAYS",
             "privacy_filter": "DEMO_TOKEN_EXPIRY_DAYS",
-            "forgensic": "FORGENSIC_TOKEN_EXPIRY_DAYS",
-            "karyotype": "KARYOTYPE_TOKEN_EXPIRY_DAYS"
+            "forgensic": "FORGENSIC_TOKEN_EXPIRY_DAYS"
         }
         expiry_days = int(os.getenv(expiry_env_map.get(normalized_service, "DEMO_TOKEN_EXPIRY_DAYS"), "1"))
         
