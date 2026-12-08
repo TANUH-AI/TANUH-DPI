@@ -196,6 +196,7 @@ _DOCUMENT_METRIC_TYPES = {
     "pdf2nhcx": "insurance_document",
     "privacy_filter": "privacy_document",
     "forgensic": "forgery_document",
+    "karyotype": "karyotype_image",
 }
 
 
@@ -298,6 +299,7 @@ def _doc_type_enum(service: str) -> str:
         "forgensic": "forgery_document",
         "audio_asr": "audio_document",
         "ct_report_checker": "ct_report",
+        "karyotype": "karyotype_image",
     }
     return mapping.get(service, service)
 
@@ -305,7 +307,7 @@ def _doc_type_enum(service: str) -> str:
 # ── Pydantic schemas ──────────────────────────────────────────────────────────
 
 class SessionLogCreate(BaseModel):
-    service:      Literal["pdf2abdm", "pdf2nhcx", "privacy_filter", "forgensic", "audio_asr", "ct_report_checker"]
+    service:      Literal["pdf2abdm", "pdf2nhcx", "privacy_filter", "forgensic", "audio_asr", "ct_report_checker", "karyotype"]
     ip_address:   Optional[str]  = "unknown"
     state:        Optional[str]  = None
     city:         Optional[str]  = None
@@ -673,6 +675,18 @@ def ct_stats(db: Session = Depends(get_db)):
         .scalar() or 0
     )
     return {"ct_processings": ct_processings}
+
+
+@app.get("/logs/karyotype-stats", tags=["Analytics"],
+         summary="KaryoAI usage stats")
+def karyotype_stats(db: Session = Depends(get_db)):
+    """Return the number of analysed metaphase images from the database."""
+    images_analyzed = (
+        db.query(func.count(SessionLog.session_id))
+        .filter(SessionLog.document_type == "karyotype_image")
+        .scalar() or 0
+    )
+    return {"images_analyzed": images_analyzed}
 
 
 # ── NHCX Page Visit tracking ──────────────────────────────────────────────────
