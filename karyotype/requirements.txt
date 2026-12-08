@@ -1,0 +1,25 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+# Pipeline (CPU). Pinned to the versions of the deployed KaryoAI build; change them only with a new parity test.
+torch==2.15.0
+torchvision==0.29.2
+ultralytics==8.4.220
+numpy==2.5.5
+pillow==13.0.0
+matplotlib==3.11.2
+opencv-python-headless==5.1.0.95
+# Service
+fastapi==0.165.0
+starlette==1.10.0
+uvicorn==0.55.0
+pydantic==2.14.4
+python-multipart==0.0.34
+python-jose[cryptography]==3.3.0
+celery[redis]==5.4.0
+redis==5.0.8
+# kombu 5.5+ refuses redis-py 5.x
+kombu>=5.4,<5.5
+httpx
+requests
+prometheus_client>=0.20.0
+google-cloud-storage
+google-auth

@@ -1,0 +1,7 @@
+# Model files of the KaryoAI service, relative to karyotype/MODELS/ (not in git). Checked by karyotype/weights.py.
+193954d33eeda8d5c1c243f2b480e580596393c400bf8d30489a8141e77c83c7 *classification/classifier.pt
+0e4afd379ac3153b9cc852d6da0847e59d8861c738b6e2d85270bcf58cf4c7ba *detection/detector.pt
+3c1e81ca9b037dd39d70a014ddb9a813d6c4c4e12555420db7eaff31689bd4e3 *segmentation/sam2/sam2.1_t.pt
+29210c3384bda04d86449273a7af4e4591e1942aa9461398e97a3f4e64e300ea *segmentation/yolo-seg/best.pt
+2db44f69f30d40f9137506d06af6f0775b4b7c34829aa9e30104a30a07c39753 *detection/detector_config.json
+d0a90955d6ff33741a15695869fe4514de13024312ba9114ff44784ef61c7807 *karyogram/orientation_templates.json
