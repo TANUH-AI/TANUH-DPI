@@ -53,7 +53,7 @@ export default function Analyze({ stageNames, refreshStatus, go }) {
       <div className="nbox">
         <div><Icon name="clock" size={15} /><span><b>Note:</b> processing takes about 10 s to a minute on CPU (the first request loads the models). <b>Please do not close or refresh this tab</b> while processing is in progress.</span></div>
         <div><Icon name="lock" size={15} /><span><b>Privacy:</b> the uploaded file is deleted as soon as it has been analysed. The grayscale image, result and your corrections stay in the platform's temporary storage for about an hour after your last change, so you can review and download, and are then removed.</span></div>
-        <div><Icon name="file" size={15} /><span><b>Limit:</b> one metaphase cell per image, <b>JPG / PNG / BMP / TIFF</b>, up to <b>25 MB</b>.</span></div>
+        <div><Icon name="file" size={15} /><span><b>Limit:</b> one metaphase cell per image, <b>JPG / PNG / BMP / TIFF</b>, up to <b>25 MB</b> and <b>50 megapixels</b>.</span></div>
         <div className="drow" role="note" aria-label="Disclosures"><Icon name="alert" size={15} /><span><b>Disclosures:</b>{' '}
           {['AI generated', 'Research use only', 'Not an approved tool', 'Should not be used for clinical judgement'].map((t, i) =>
             <React.Fragment key={t}>{i > 0 && <span className="dsep" aria-hidden="true"> · </span>}<span className="ditem">{t}</span></React.Fragment>)}</span></div>

@@ -1,26 +1,6 @@
-import React, { useState } from 'react';
-import { developerToken, netMessage } from '../api.js';
+import React from 'react';
 import { API_BASE, API_ORIGIN } from '../config.js';
 import Icon from '../components/Icons.jsx';
-
-function TokenButton() {
-  const [t, setT] = useState(null), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
-  const get = async () => {
-    setBusy(true); setMsg(''); setT(null);
-    try {
-      const j = await developerToken();
-      if (j && j.access_token) setT(j); else setMsg('Sign in on the platform first, then try again.');
-    } catch (e) { setMsg(netMessage(e)); } finally { setBusy(false); }
-  };
-  return (
-    <>
-      <p><button className="btn p" disabled={busy} onClick={get}><Icon name="code" size={16} />{busy ? 'Requesting...' : 'Show my developer token'}</button></p>
-      {msg && <div className="errbox" role="alert">{msg}</div>}
-      {t && <><pre className="code" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>{t.access_token}</pre>
-        <p className="muted">Expires {t.expires_at}. Treat it like a password.</p></>}
-    </>
-  );
-}
 
 export default function ApiDocs() {
   const B = API_ORIGIN;
@@ -29,9 +9,9 @@ export default function ApiDocs() {
       <h1 className="svc-h"><Icon name="code" size={24} />API Access</h1>
       <p className="svc-sub">Send a metaphase image, poll the job, read the result as JSON. Interactive reference: <a href={API_BASE + '/docs'} target="_blank" rel="noreferrer">{B}/docs</a>.</p>
 
-      <h3>1. Get a developer token</h3>
-      <p>Sign in on the platform with an authorised account and request a token for the service <code>karyotype</code>. Send it as <code>Authorization: Bearer &lt;token&gt;</code>.</p>
-      <TokenButton />
+      <h3>1. Access</h3>
+      <p>Sign-in for KaryoAI is not set up yet, so developer tokens are not issued for this service. Once sign-in is switched on, every job request will need <code>Authorization: Bearer &lt;token&gt;</code>; the examples below already send it. Until then the service accepts a limited number of jobs at a time.</p>
+      <div className="banner warn"><b>Research prototype.</b> Upload only synthetic or de-identified images. Do not upload patient-identifiable images.</div>
 
       <h3>2. Submit an image and poll the job</h3>
       <pre className="code">{`curl -X POST "${B}/jobs" -H "Authorization: Bearer $TOKEN" -F "file=@sample.jpg"
@@ -66,13 +46,13 @@ curl -O -J -H "Authorization: Bearer $TOKEN" ${B}/jobs/<job_id>/files/result.jso
 curl -O -J -H "Authorization: Bearer $TOKEN" ${B}/jobs/<job_id>/files/report.docx
 curl -O -J -H "Authorization: Bearer $TOKEN" ${B}/jobs/<job_id>/files/report.pdf
 curl -O -J -H "Authorization: Bearer $TOKEN" ${B}/jobs/<job_id>/files/karyogram.png
-# or a signed link to the private bucket, valid for a few minutes: {"url", "expires_in", "filename"}
+# signed links to the private bucket are switched off on this server (404); use the four lines above
 curl -H "Authorization: Bearer $TOKEN" ${B}/jobs/<job_id>/links/report.pdf
 curl -X DELETE -H "Authorization: Bearer $TOKEN" ${B}/jobs/<job_id>
 curl ${B}/status        # models and limits
 curl ${B}/health        # liveness`}</pre>
-      <p>Errors are JSON <code>{'{"detail": "...", "code": "...", "request_id": "..."}'}</code>: 400 empty upload or invalid correction, 401 missing or expired token, 404 unknown or expired job, 413 file over 25 MB, 415 / 422 not a readable image or no chromosomes found, 429 too many requests, 503 models or queue unavailable.</p>
-      <p>A job and its files are removed about an hour after the last change; you can delete them earlier. Only the token's owner can read a job. The service is a research prototype: every finding is a candidate that needs expert review, never a diagnosis.</p>
+      <p>Errors are JSON <code>{'{"detail": "...", "code": "...", "request_id": "..."}'}</code>: 400 empty upload or invalid correction, 401 missing or expired token, 404 unknown or expired job, 413 file over 25 MB or image over 50 megapixels, 415 / 422 not a readable image or no chromosomes found, 429 too many requests or the analysis queue is full, 503 models or queue unavailable.</p>
+      <p>A job and its files are removed about an hour after the last change; you can delete them earlier. With sign-in on, only the token's owner can read a job. The service is a research prototype: every finding is a candidate that needs expert review, never a diagnosis.</p>
     </section>
   );
 }

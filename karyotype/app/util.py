@@ -1,7 +1,29 @@
 import gzip
+import io
 import json
 import math
 import re
+import warnings
+from typing import Optional
+
+from PIL import Image
+
+_PIL_OPEN = Image.open      # Pillow's own, taken before anything (ultralytics) can patch it
+
+
+def image_pixels(raw: bytes) -> Optional[float]:
+    """Width x height from the image header, without decoding the pixels. None when Pillow cannot read the header (the
+    worker then reports the file as unreadable); infinity when Pillow itself refuses the size as a decompression bomb."""
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", Image.DecompressionBombWarning)
+            with _PIL_OPEN(io.BytesIO(raw)) as img:
+                width, height = img.size
+    except Image.DecompressionBombError:
+        return math.inf
+    except Exception:
+        return None
+    return float(width) * float(height)
 
 
 def clean(o):

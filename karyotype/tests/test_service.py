@@ -17,7 +17,7 @@ from pathlib import Path
 from unittest import mock
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFile
 
 TMP = tempfile.mkdtemp(prefix="karyo-test-")
 os.environ.update(KARYO_ROOT=os.path.join(TMP, "no-models"), STORAGE_BACKEND="local",
@@ -230,6 +230,54 @@ class Api(Base):
         r = self.client.post(url, json={"corrections": [{"op": "relabel", "id": 9999, "value": "1"}]})
         self.assertEqual(r.status_code, 400, r.text)
 
+    def test_queue_cap(self):
+        """New jobs get 429 while KARYOTYPE_MAX_QUEUED jobs are queued or processing; nothing of them is stored."""
+        self.assertEqual(config.MAX_QUEUED, 20)                                 # default
+        waiting = [uuid.uuid4().hex for _ in range(2)]
+        jobs.write(waiting[0], status="queued", owner="anonymous")
+        jobs.write(waiting[1], status="processing", owner="anonymous")
+        jobs.write(uuid.uuid4().hex, status="complete", owner="anonymous")    # finished jobs do not count
+        jobs.write(uuid.uuid4().hex, status="error", owner="anonymous")
+        self.assertEqual(self.client.get("/api/v1/stats").json(), {"active_jobs": 2})
+        with mock.patch.object(config, "MAX_QUEUED", 2):
+            r = self.submit()
+            self.assertEqual(r.status_code, 429, r.text)
+            self.assertIn("queue is full", r.json()["detail"])
+            self.assertEqual(self.store.list_jobs(), {}, "a refused upload is not stored")
+            jobs.write(waiting[1], status="complete")                       # one slot frees up
+            self.assertEqual(self.submit().status_code, 202)
+        self.assertEqual(self.client.get("/api/v1/status").json()["limits"]["max_queued_jobs"], 20)
+
+    def test_pixel_limit(self):
+        """Images over KARYOTYPE_MAX_MEGAPIXELS get 413 from the header alone, before any pixel is decoded."""
+        self.assertEqual(config.MAX_MEGAPIXELS, 50)                             # default
+        self.assertEqual(self.client.get("/api/v1/status").json()["limits"]["max_megapixels"], 50)
+        big = io.BytesIO()
+        Image.new("1", (8000, 6500)).save(big, "PNG")                         # 52 MP, a few kB on disk
+        decoded = []
+        real_load = ImageFile.ImageFile.load
+        with mock.patch.object(ImageFile.ImageFile, "load", lambda im, *a, **k: decoded.append(im.size) or real_load(im, *a, **k)):
+            r = self.submit(big.getvalue(), "big.png")
+        self.assertEqual(r.status_code, 413, r.text)
+        self.assertIn("50 megapixels", r.json()["detail"])
+        self.assertNotIn((8000, 6500), decoded, "the pixels must not be decoded to find the size")
+        self.assertEqual(self.store.list_jobs(), {})
+        with mock.patch.object(config, "MAX_PIXELS", 900 * 900 - 1):           # the 900 x 900 test image, just over
+            self.assertEqual(self.submit().status_code, 413)
+        with mock.patch.object(Image, "MAX_IMAGE_PIXELS", 1000):                # Pillow's own bomb guard also gives 413
+            self.assertEqual(self.submit().status_code, 413)
+        self.assertEqual(self.store.list_jobs(), {})
+        self.assertEqual(self.submit().status_code, 202)                       # 0.81 MP passes
+
+    def test_signed_links_are_off_by_default(self):
+        self.assertEqual(config.SIGNED_URLS, "off")
+        self.assertFalse(self.client.get("/api/v1/status").json()["signed_links"])
+        job_id = self.done()
+        self.assertEqual(self.client.get(f"/api/v1/jobs/{job_id}/links/report.pdf").status_code, 404)
+        for name in main.FILES:
+            self.assertEqual(self.client.get(f"/api/v1/jobs/{job_id}/files/{name}").status_code, 200, name)
+        self.assertIsNone(self.store.get(job_id, "report.pdf"), "nothing is copied to the bucket for a link")
+
     def test_unreadable_image_becomes_a_job_error(self):
         r = self.submit(b"this is not an image", "x.png")
         job_id = r.json()["job_id"]
@@ -303,6 +351,9 @@ class Platform(Base):
         self.assertEqual(self.client.get("/metrics", headers={"X-Forwarded-For": "1.2.3.4"}).status_code, 404)
 
     def test_signed_links(self):
+        p = mock.patch.object(config, "SIGNED_URLS", "auto")              # off by default; switched on here
+        p.start()
+        self.addCleanup(p.stop)
         job_id = self.done()
         url = f"/api/v1/jobs/{job_id}/links/report.pdf"
         self.assertEqual(self.client.get(url).status_code, 503)              # local storage cannot sign

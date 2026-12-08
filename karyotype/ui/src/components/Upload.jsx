@@ -29,6 +29,7 @@ export default function Upload({ onAnalyze, busy, phase, error, setError, stageN
 
   return (
     <div className="up flat" id="upCard">
+      <div className="banner warn" role="note" style={{ margin: '0 0 12px' }}><b>Research prototype.</b> Upload only synthetic or de-identified images. Do not upload patient-identifiable images.</div>
       <div className="upload-row">
         <div className={`drop ${hot ? 'hot' : ''}`} role="button" tabIndex={0} aria-label="Choose a metaphase image" onClick={() => input.current.click()}
           onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.current.click(); } }}

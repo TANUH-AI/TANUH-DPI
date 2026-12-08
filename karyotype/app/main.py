@@ -3,12 +3,13 @@
 All routes live under /api/v1 (the load balancer sends https://<platform>/karyotype/... here; a leading /karyotype
 is accepted and removed, so it works whether or not the load balancer strips it):
 
-  POST   /api/v1/jobs                   multipart "file" -> 202 {job_id}
+  POST   /api/v1/jobs                   multipart "file" -> 202 {job_id}; 413 over the size or pixel limit, 429 while
+                                        KARYOTYPE_MAX_QUEUED jobs are queued or processing
   GET    /api/v1/jobs/{id}              status: queued | processing | complete | error
   GET    /api/v1/jobs/{id}/results      result (?view=full|summary&include_images=true)
   POST   /api/v1/jobs/{id}/corrections  manual corrections -> recomputed result
   GET    /api/v1/jobs/{id}/links/{name} short-lived signed Cloud Storage URL of a download (the private bucket is never
-                                        public; KARYOTYPE_SIGNED_URLS=off|auto|only)
+                                        public; KARYOTYPE_SIGNED_URLS=off (default)|auto|only; 404 when off)
   GET    /api/v1/jobs/{id}/files/{name} the same download through the API (with "only": a redirect to the signed URL)
                                         names: result.json | report.docx | report.pdf | karyogram.png
   DELETE /api/v1/jobs/{id}              remove a job and its files now
@@ -41,7 +42,7 @@ from karyotype import weights  # noqa: E402
 from . import config, jobs, state  # noqa: E402
 from .auth import require_bearer  # noqa: E402
 from .storage import JOB_ID, SigningUnavailable, get_storage  # noqa: E402
-from .util import clean, pack, safe_name, summarize, to_json, unpack  # noqa: E402
+from .util import clean, image_pixels, pack, safe_name, summarize, to_json, unpack  # noqa: E402
 
 log = logging.getLogger("karyotype.api")
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -85,7 +86,8 @@ app = FastAPI(
                  "centromere estimates, putative homologue pairs, a karyogram and **candidate** abnormalities.\n\n"
                  "**AI generated. Research use only. Not an approved tool. Should not be used for clinical "
                  "judgement.**\n\nSubmit with `POST /api/v1/jobs`, poll `GET /api/v1/jobs/{job_id}`, then read "
-                 "`GET /api/v1/jobs/{job_id}/results`. Send the developer token as `Authorization: Bearer <token>`."))
+                 "`GET /api/v1/jobs/{job_id}/results`. When sign-in is switched on, send a bearer token as "
+                 "`Authorization: Bearer <token>`. Upload only synthetic or de-identified images."))
 
 app.add_middleware(RequestIDMiddleware)
 register_standard_error_handlers(app)
@@ -134,7 +136,9 @@ def health():
 @api.get("/status", tags=["service"], summary="Pipeline stages and models")
 def status():
     out: Dict[str, Any] = {"version": config.API_VERSION, "stages": {}, "limits": {
-        "max_upload_mb": config.MAX_UPLOAD_MB, "result_ttl_min": config.JOB_TTL_SECONDS // 60}}
+        "max_upload_mb": config.MAX_UPLOAD_MB, "max_megapixels": config.MAX_MEGAPIXELS,
+        "max_queued_jobs": config.MAX_QUEUED, "result_ttl_min": config.JOB_TTL_SECONDS // 60},
+        "signed_links": config.SIGNED_URLS != "off"}
     available, error = weights.present(), None
     try:
         from karyotype.PIPELINE import run as pipeline
@@ -148,19 +152,23 @@ def status():
     return jok(out)
 
 
-@api.get("/stats", tags=["service"])
-def stats():
+def _active_jobs() -> int:
+    """Jobs that are queued or processing, across all API replicas (records are in Redis)."""
     active = 0
     for k in jobs.client().scan_iter("karyotype:job:*"):
         job = jobs.read(k.rsplit(":", 1)[-1])
         active += bool(job and job.get("status") in ("queued", "processing"))
-    return {"active_jobs": active}
+    return active
+
+
+@api.get("/stats", tags=["service"])
+def stats():
+    return {"active_jobs": _active_jobs()}
 
 
 @api.post("/token", tags=["auth"])
 def create_token():
-    raise HTTPException(403, "Public token generation on this service is disabled. Developer tokens must be "
-                             "requested from the central /auth/token endpoint of the session logger.")
+    raise HTTPException(403, "Token generation on this service is disabled.")
 
 
 def _owner(claims: Dict[str, Any]) -> str:
@@ -211,8 +219,13 @@ def create_job(file: UploadFile = File(...), claims: Dict[str, Any] = Depends(re
         raise HTTPException(400, "The file is empty.")
     if len(raw) > config.MAX_UPLOAD_BYTES:
         raise HTTPException(413, f"File is larger than the {config.MAX_UPLOAD_MB} MB limit.")
+    pixels = image_pixels(raw)                      # header only; unreadable files fail later in the worker (415/422)
+    if pixels is not None and pixels > config.MAX_PIXELS:
+        raise HTTPException(413, f"The image has more than {config.MAX_MEGAPIXELS} megapixels. Upload a smaller image.")
     if not weights.present():
         raise HTTPException(503, "The analysis models are not available on this server.")
+    if _active_jobs() >= config.MAX_QUEUED:
+        raise HTTPException(429, "The analysis queue is full. Try again in a few minutes.")
     job_id, store = uuid.uuid4().hex, get_storage()
     store.put(job_id, "input", raw)
     try:
