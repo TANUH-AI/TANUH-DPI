@@ -67,6 +67,7 @@
             'ForgeryDetection': 'navForgery',
             'AudioASR': 'navAudio',
             'HeadCTReportChecker': 'navHeadCTReportChecker',
+            'Karyotype': 'navKaryotype',
             'AboutUs': 'navAboutUs'
         };
         const id = navMap[tabName];
@@ -80,7 +81,7 @@
         if (servicesTrigger) servicesTrigger.classList.remove('active');
         if (docsTrigger) docsTrigger.classList.remove('active');
 
-        const servicesTabs = ['PDF2FHIR', 'PDF2NHCX', 'PrivacyFilter', 'ForgeryDetection', 'AudioASR', 'HeadCTReportChecker'];
+        const servicesTabs = ['PDF2FHIR', 'PDF2NHCX', 'PrivacyFilter', 'ForgeryDetection', 'AudioASR', 'HeadCTReportChecker', 'Karyotype'];
         const docsTabs = ['ClinicalDocs', 'InsuranceDocs', 'PrivacyDocs', 'ForgeryDocs', 'AudioDocs'];
         
         if (servicesTabs.includes(tabName)) {
@@ -243,6 +244,13 @@
                     else if (tabName === 'ForgeryDetection' && window.FG_launchService) FG_launchService();
                     else if (tabName === 'AudioASR' && window.AUDIO_launchService) AUDIO_launchService();
                     else if (tabName === 'HeadCTReportChecker' && window.CT_launchService) CT_launchService();
+                    else if (tabName === 'Karyotype') {
+                        // The KaryoAI web app lives in a frame; open its analysis or API page
+                        const page = sessionStorage.getItem('pendingLaunchSubTab') === 'karyo-api' ? 'api' : 'analyze';
+                        sessionStorage.removeItem('pendingLaunchSubTab');
+                        const frame = document.querySelector('#Karyotype .karyo-frame');
+                        if (frame) frame.src = `/karyoai/index.html#/${page}`;
+                    }
                 }, 300);
             }
         }
@@ -269,6 +277,7 @@
             else if (fileName === 'forgerydetection') fileName = 'forgery';
             else if (fileName === 'audioasr') fileName = 'audioasr';
             else if (fileName === 'headctreportchecker') fileName = 'ctreportchecker';
+            else if (fileName === 'karyotype') fileName = 'karyotype';
             else if (fileName === 'aboutus') fileName = 'about';
             else if (fileName === 'apiaccess') fileName = 'apiaccess';
             else if (fileName === 'download') fileName = 'download';
@@ -389,7 +398,7 @@
                     console.error(`Failed to load doc tab ${tabId}: ${response.status}`);
                 }
             } else {
-                const response = await fetch(`tabs/${fileName}.html?v=17`);
+                const response = await fetch(`tabs/${fileName}.html?v=18`);
                 if (response.ok) {
                     el.innerHTML = await response.text();
                 } else {
@@ -529,6 +538,7 @@
         else if (tabName === 'PrivacyFilter') navId = 'navPrivacyFilter';
         else if (tabName === 'AudioASR') navId = 'navAudio';
         else if (tabName === 'HeadCTReportChecker') navId = 'navHeadCTReportChecker';
+        else if (tabName === 'Karyotype') navId = 'navKaryotype';
 
         if (navId) {
             document.querySelectorAll('.navbar .nav-link, .navbar .dropdown-item').forEach(el => el.classList.remove('active'));

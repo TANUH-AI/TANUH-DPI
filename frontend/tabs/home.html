@@ -87,6 +87,15 @@
                     <div class="hero-service-desc">Radiology report review</div>
                 </div>
             </div>
+            <div class="hero-service-card"
+                onclick="openTab(null,'Karyotype'); document.getElementById('navKaryotype').classList.add('active');">
+                <div class="hero-service-icon" style="background:rgba(99,102,241,0.1);color:#6366f1;"><i
+                        class="fas fa-dna"></i></div>
+                <div class="hero-service-info">
+                    <div class="hero-service-name">KaryoAI</div>
+                    <div class="hero-service-desc">Chromosome karyotyping (research)</div>
+                </div>
+            </div>
         </div>
         <!-- Scroll Down Arrow -->
         <div class="hero-scroll-arrow" onclick="scrollToStats()" aria-label="Scroll Down">
@@ -144,6 +153,12 @@
                     <span class="stat-value" id="statCTReports">0</span><span class="stat-plus">+</span>
                 </div>
                 <div class="stat-label">Head CT Reports checked</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value-container">
+                    <span class="stat-value" id="statKaryotype">0</span><span class="stat-plus">+</span>
+                </div>
+                <div class="stat-label">Metaphase images analysed</div>
             </div>
         </div>
         <!-- <div class="stats-footer animate-slide-up" style="animation-delay: 0.1s;">
@@ -219,9 +234,9 @@
     <div class="container">
         <div class="section-header reveal-on-scroll">
             <p class="section-label">Infrastructure</p>
-            <h2 class="section-title">Six services, one platform</h2>
+            <h2 class="section-title">Seven services, one platform</h2>
             <p class="section-desc">Convert clinical documents, process insurance claims, anonymise clinical
-                data/images, check CT reports, and detect forgery. Built and runs on unified infrastructure.</p>
+                data/images, check CT reports, detect forgery, and draft karyotypes. Built and runs on unified infrastructure.</p>
         </div>
 
         <div class="ecosystem-grid">
@@ -413,6 +428,36 @@
                 </div>
             </div>
 
+            <!-- KaryoAI -->
+            <div class="eco-card">
+                <div class="eco-card-accent" style="background:#6366f1;"></div>
+                <div class="eco-card-body">
+                    <div class="eco-card-header">
+                        <div class="eco-card-icon" style="background:rgba(99,102,241,0.1);color:#6366f1;">
+                            <i class="fas fa-dna"></i>
+                        </div>
+                        <div>
+                            <div class="eco-card-phase" style="color:#6366f1;">Analyse</div>
+                            <h3 class="eco-card-name">KaryoAI (Karyotyping)</h3>
+                        </div>
+                    </div>
+                    <p>Find and classify the chromosomes in a metaphase cell image, build a draft karyogram, and list candidate abnormalities for expert review. Research prototype, not for diagnosis.</p>
+                    <ul class="eco-card-features">
+                        <li><span class="dot" style="background:#6366f1;"></span> Chromosome detection &amp; 24-class labelling</li>
+                        <li><span class="dot" style="background:#6366f1;"></span> Draft karyogram with manual corrections</li>
+                        <li><span class="dot" style="background:#6366f1;"></span> Word, PDF &amp; JSON reports</li>
+                    </ul>
+                    <button class="eco-card-link"
+                        onclick="openTab(null,'Karyotype'); document.getElementById('navKaryotype').classList.add('active');">
+                        Launch Service
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
         </div>
     </div>
 </section>
@@ -461,6 +506,11 @@
                             <i class="fas fa-user-shield"></i> Privacy Filter
                         </a>
                     </li>
+                    <li class="access-link-item">
+                        <a href="#" onclick="directLaunchService('Karyotype'); return false;">
+                            <i class="fas fa-dna"></i> KaryoAI
+                        </a>
+                    </li>
                 </ul>
             </div>
 
@@ -493,6 +543,11 @@
                     <li class="access-link-item">
                         <a href="#" onclick="directLaunchService('PrivacyFilter', 'pf-sub-api'); return false;">
                             <i class="fas fa-user-shield"></i> Privacy Filter
+                        </a>
+                    </li>
+                    <li class="access-link-item">
+                        <a href="#" onclick="directLaunchService('Karyotype', 'karyo-api'); return false;">
+                            <i class="fas fa-dna"></i> KaryoAI
                         </a>
                     </li>
                 </ul>

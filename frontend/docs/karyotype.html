@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KaryoAI Documentation | TANUH DPI</title>
+    <link rel="icon" type="image/png" href="../assets/tanuh.png">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="docs-layout">
+        <div class="docs-sidebar">
+            <div class="docs-brand-header">
+                <div class="docs-brand-logos">
+                    <img src="../assets/tanuh.png" alt="TANUH Logo" class="docs-logo-img">
+                    <img src="../assets/MoE_Logo.svg" alt="MoE Logo" class="docs-logo-img">
+                    <img src="../assets/cbr.jpeg" alt="Centre for Brain Research" class="docs-logo-img">
+                    <img src="../assets/IISc_Logo.png" alt="IISc Logo" class="docs-logo-img">
+                </div>
+                <div class="docs-brand-title">TANUH DPI Docs</div>
+                <div class="docs-brand-subtitle">AI Centre of Excellence</div>
+            </div>
+        </div>
+
+        <main class="docs-main">
+            <div class="docs-content-inner">
+                <h1 style="margin-top:0.25rem;">KaryoAI Documentation</h1>
+                <p style="font-size:1.1rem; color:var(--text-500); margin-bottom:2rem;">AI-assisted chromosome karyotyping. A research prototype, not a diagnostic device.</p>
+
+                <h1>1. Overview</h1>
+                <p>KaryoAI takes an image of one metaphase cell and proposes a karyotype: it finds the chromosomes, assigns each to one of 24 classes, estimates length and centromere position, proposes homologue pairs, lays out a karyogram and lists <strong>candidate</strong> numerical and structural abnormalities. A person reviews and corrects the result.</p>
+                <p><strong>AI generated. Research use only. Not an approved tool. It should not be used for clinical judgement.</strong></p>
+
+                <h1>2. Pipeline</h1>
+                <ol>
+                    <li>Detection: a single-class YOLOv8 detector, one box per chromosome</li>
+                    <li>Masks: a YOLO-seg model trained on SAM2 pseudo-masks, with SAM2 and a box threshold as fallbacks</li>
+                    <li>Classification: a ConvNeXt-S network, classes 1 to 22, X and Y</li>
+                    <li>Morphology: centreline, length and centromere estimates from each mask (heuristic)</li>
+                    <li>Pairing and karyogram: rule-based compatibility, standard order</li>
+                    <li>Abnormality candidates: count-based numerical checks and geometry-based structural candidates</li>
+                    <li>Review and report: manual corrections, Word and PDF report, JSON, karyogram image</li>
+                </ol>
+
+                <h1>3. Usage</h1>
+                <ol>
+                    <li>Sign in and open <strong>KaryoAI</strong> from the Services menu</li>
+                    <li>Upload one metaphase image (JPG, PNG, BMP or TIFF, up to 25 MB)</li>
+                    <li>Wait for the analysis, then review findings, chromosomes, pairs and the karyogram</li>
+                    <li>Relabel, pair, exclude or verify chromosomes; the karyotype is recomputed</li>
+                    <li>Download the report</li>
+                </ol>
+
+                <h1>4. API</h1>
+                <p>Base path <code>/karyotype/api/v1</code>. Interactive reference: <code>/karyotype/api/v1/docs</code>. Sign-in is not switched on yet: it will follow the platform's authentication model, after which every call needs a developer token as <code>Authorization: Bearer &lt;token&gt;</code>. Until then, upload synthetic or fully de-identified test images only.</p>
+                <ul>
+                    <li><code>POST /karyotype/api/v1/jobs</code> (multipart field <code>file</code>) returns a job id</li>
+                    <li><code>GET /karyotype/api/v1/jobs/{job_id}</code>: status</li>
+                    <li><code>GET /karyotype/api/v1/jobs/{job_id}/results?view=summary</code>: result</li>
+                    <li><code>POST /karyotype/api/v1/jobs/{job_id}/corrections</code>: manual corrections</li>
+                    <li><code>GET /karyotype/api/v1/jobs/{job_id}/links/report.docx</code>: a signed download link that expires after a few minutes (also <code>report.pdf</code>, <code>result.json</code>, <code>karyogram.png</code>; <code>/files/</code> instead of <code>/links/</code> returns the file itself)</li>
+                    <li><code>DELETE /karyotype/api/v1/jobs/{job_id}</code>: remove the job now</li>
+                </ul>
+
+                <h1>5. Privacy &amp; Data Handling</h1>
+                <p>The uploaded file is deleted as soon as it has been analysed. The grayscale image, result and corrections are kept in temporary storage for about an hour after the last change, then removed. Files are kept in private storage; downloads use links that expire after a few minutes. Once sign-in is on, a job can only be read with the token that created it. The image is not sent to any external AI service. Metaphase images can carry burned-in patient identifiers: remove them before uploading.</p>
+
+                <h1>6. Limitations</h1>
+                <ul>
+                    <li>Trained on public G-banded metaphase data; performance on other laboratories, stains, scanners and populations has not been measured</li>
+                    <li>Overlapping or crossing chromosomes and poor spreads reduce accuracy</li>
+                    <li>Masks, centromere positions, pairs and structural findings are estimates and have not been validated against expert annotation</li>
+                    <li>Automatic findings are capped at confidence <em>medium</em> and always require expert review; the service gives no diagnosis</li>
+                </ul>
+            </div>
+        </main>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const mainContent = document.querySelector('.docs-main');
+            const sidebar = document.querySelector('.docs-sidebar');
+            if (mainContent && sidebar) {
+                const headers = mainContent.querySelectorAll('h1, h2');
+                let tocHtml = '<div class="docs-toc-container"><div class="docs-toc-title">On This Page</div><ul class="docs-toc-list">';
+                let hasHeaders = false;
+                headers.forEach((header, index) => {
+                    const text = header.textContent.trim();
+                    if (header.tagName === 'H1' && !/^\d+\./.test(text)) {
+                        return;
+                    }
+                    hasHeaders = true;
+                    if (!header.id) {
+                        header.id = 'doc-sec-' + index + '-' + text.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                    }
+                    const isH2 = header.tagName === 'H2';
+                    const itemClass = isH2 ? 'docs-toc-item docs-toc-item-h2' : 'docs-toc-item';
+                    tocHtml += `
+                        <li class="${itemClass}">
+                            <a href="#${header.id}" class="docs-toc-link" data-target="${header.id}">${text}</a>
+                        </li>
+                    `;
+                });
+                tocHtml += '</ul></div>';
+                if (hasHeaders) {
+                    sidebar.insertAdjacentHTML('beforeend', tocHtml);
+
+                    sidebar.querySelectorAll('.docs-toc-link').forEach(link => {
+                        link.addEventListener('click', (e) => {
+                            e.preventDefault();
+                            const targetId = link.getAttribute('data-target');
+                            const targetEl = document.getElementById(targetId);
+                            if (targetEl && mainContent) {
+                                const relativeTop = targetEl.getBoundingClientRect().top - mainContent.getBoundingClientRect().top + mainContent.scrollTop;
+                                mainContent.scrollTo({
+                                    top: relativeTop - 20,
+                                    behavior: 'smooth'
+                                });
+                                sidebar.querySelectorAll('.docs-toc-link').forEach(l => l.classList.remove('active'));
+                                link.classList.add('active');
+                            }
+                        });
+                    });
+
+                    const firstLink = sidebar.querySelector('.docs-toc-link');
+                    if (firstLink) firstLink.classList.add('active');
+
+                    mainContent.addEventListener('scroll', () => {
+                        const headingElements = Array.from(mainContent.querySelectorAll('h1, h2')).filter(h => h.id);
+                        const containerTop = mainContent.getBoundingClientRect().top;
+                        let currentActiveId = '';
+
+                        headingElements.forEach(header => {
+                            const rect = header.getBoundingClientRect();
+                            if (rect.top - containerTop <= 80) {
+                                currentActiveId = header.id;
+                            }
+                        });
+                        if (currentActiveId) {
+                            sidebar.querySelectorAll('.docs-toc-link').forEach(link => {
+                                if (link.getAttribute('data-target') === currentActiveId) {
+                                    link.classList.add('active');
+                                } else {
+                                    link.classList.remove('active');
+                                }
+                            });
+                        }
+                    });
+                }
+            }
+        });
+    </script>
+</body>
+</html>

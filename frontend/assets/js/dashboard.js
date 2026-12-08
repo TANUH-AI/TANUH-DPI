@@ -66,6 +66,12 @@
         return isLocal ? 'http://localhost:8002/logs/ct-stats' : `${window.location.origin}/session-logger/logs/ct-stats`;
     }
 
+    function getKaryotypeStatsUrl() {
+        if (window.DPI_API_CONFIG && window.DPI_API_CONFIG.logger) return `${window.DPI_API_CONFIG.logger}/logs/karyotype-stats`;
+        const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        return isLocal ? 'http://localhost:8002/logs/karyotype-stats' : `${window.location.origin}/session-logger/logs/karyotype-stats`;
+    }
+
     function getVisitUrl() {
         if (window.DPI_API_CONFIG && window.DPI_API_CONFIG.logger) return `${window.DPI_API_CONFIG.logger}/logs/visit`;
         const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
@@ -166,15 +172,16 @@
         let clinical = 0, insurance = 0;
         let states = [], districts = [];
         let docsRedacted = 0, pageVisits = 0, forgeryDocs = 0;
-        let audioProcessings = 0, ctProcessings = 0;
+        let audioProcessings = 0, ctProcessings = 0, karyotypeImages = 0;
 
-        const [statsRes, pfStatsRes, visitRes, forgeryRes, audioRes, ctRes] = await Promise.allSettled([
+        const [statsRes, pfStatsRes, visitRes, forgeryRes, audioRes, ctRes, karyoRes] = await Promise.allSettled([
             fetch(getStatsUrl(), { signal: AbortSignal.timeout(8000) }),
             fetchPfStats(),
             fetch(getVisitStatsUrl(), { signal: AbortSignal.timeout(6000) }),
             fetch(getForgeryStatsUrl(), { signal: AbortSignal.timeout(6000) }),
             fetch(getAudioStatsUrl(), { signal: AbortSignal.timeout(6000) }),
             fetch(getCTStatsUrl(), { signal: AbortSignal.timeout(6000) }),
+            fetch(getKaryotypeStatsUrl(), { signal: AbortSignal.timeout(6000) }),
         ]);
 
         if (statsRes.status === 'fulfilled' && statsRes.value.ok) {
@@ -225,6 +232,13 @@
             } catch(e) {}
         }
 
+        if (karyoRes.status === 'fulfilled' && karyoRes.value.ok) {
+            try {
+                const k = await karyoRes.value.json();
+                karyotypeImages = k.images_analyzed || 0;
+            } catch(e) {}
+        }
+
         // Cards
         const setTarget = (id, val) => {
             const el = document.getElementById(id);
@@ -237,6 +251,7 @@
         setTarget('statForgery',         forgeryDocs);
         setTarget('statAudio',           audioProcessings);
         setTarget('statCTReports',       ctProcessings);
+        setTarget('statKaryotype',       karyotypeImages);
 
         // Trigger animations for any elements that are already revealed
         document.querySelectorAll('.stat-value').forEach(el => {

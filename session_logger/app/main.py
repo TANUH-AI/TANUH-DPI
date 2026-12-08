@@ -107,6 +107,7 @@ def _check_production_auth_safety():
         "NHCX_AUTH_ENABLED": os.getenv("NHCX_AUTH_ENABLED", "true"),
         "KEYCLOAK_AUTH_ENABLED": os.getenv("KEYCLOAK_AUTH_ENABLED", "true"),
         "FORGENSIC_AUTH_ENABLED": os.getenv("FORGENSIC_AUTH_ENABLED", "true"),
+        "KARYOTYPE_AUTH_ENABLED": os.getenv("KARYOTYPE_AUTH_ENABLED", "true"),
     }
     
     for flag, val in bypass_flags.items():
@@ -196,6 +197,7 @@ _DOCUMENT_METRIC_TYPES = {
     "pdf2nhcx": "insurance_document",
     "privacy_filter": "privacy_document",
     "forgensic": "forgery_document",
+    "karyotype": "karyotype_image",
 }
 
 
@@ -298,6 +300,7 @@ def _doc_type_enum(service: str) -> str:
         "forgensic": "forgery_document",
         "audio_asr": "audio_document",
         "ct_report_checker": "ct_report",
+        "karyotype": "karyotype_image",
     }
     return mapping.get(service, service)
 
@@ -305,7 +308,7 @@ def _doc_type_enum(service: str) -> str:
 # ── Pydantic schemas ──────────────────────────────────────────────────────────
 
 class SessionLogCreate(BaseModel):
-    service:      Literal["pdf2abdm", "pdf2nhcx", "privacy_filter", "forgensic", "audio_asr", "ct_report_checker"]
+    service:      Literal["pdf2abdm", "pdf2nhcx", "privacy_filter", "forgensic", "audio_asr", "ct_report_checker", "karyotype"]
     ip_address:   Optional[str]  = "unknown"
     state:        Optional[str]  = None
     city:         Optional[str]  = None
@@ -675,6 +678,18 @@ def ct_stats(db: Session = Depends(get_db)):
     return {"ct_processings": ct_processings}
 
 
+@app.get("/logs/karyotype-stats", tags=["Analytics"],
+         summary="KaryoAI usage stats")
+def karyotype_stats(db: Session = Depends(get_db)):
+    """Return the number of analysed metaphase images from the database."""
+    images_analyzed = (
+        db.query(func.count(SessionLog.session_id))
+        .filter(SessionLog.document_type == "karyotype_image")
+        .scalar() or 0
+    )
+    return {"images_analyzed": images_analyzed}
+
+
 # ── NHCX Page Visit tracking ──────────────────────────────────────────────────
 
 class PageVisitCreate(BaseModel):
@@ -908,7 +923,7 @@ def auth_sync(request: Request, db: Session = Depends(get_db)):
 # ══════════════════════════════════════════════════════════════════════════════
 
 class ServiceTokenRequest(BaseModel):
-    service: str  # must be one of pdf2abdm, pdf2nhcx, privacy_filter, forgensic
+    service: str  # must be one of pdf2abdm, pdf2nhcx, privacy_filter, forgensic, karyotype
 
 
 def _get_fernet_cipher() -> Fernet:
@@ -941,6 +956,8 @@ def _issue_jwt_for_service(service: str, name: str, email: str, expiry_days: int
         secret = os.getenv("SECRET_KEY", "")
     elif service == "forgensic":
         secret = os.getenv("FORGENSIC_SECRET_KEY", "")
+    elif service == "karyotype":
+        secret = os.getenv("KARYOTYPE_SECRET_KEY", "")
     else:
         raise ValueError(f"Unknown service: {service}")
     if not secret:
@@ -981,7 +998,7 @@ def generate_service_token(payload: ServiceTokenRequest, request: Request, db: S
         )
 
     # 3. Validate service
-    allowed_services = {"pdf2abdm", "pdf2nhcx", "privacy_filter", "privacy-filter", "forgensic"}
+    allowed_services = {"pdf2abdm", "pdf2nhcx", "privacy_filter", "privacy-filter", "forgensic", "karyotype"}
     if payload.service not in allowed_services:
         raise HTTPException(
             status_code=400,
@@ -1040,7 +1057,8 @@ def generate_service_token(payload: ServiceTokenRequest, request: Request, db: S
             "pdf2abdm": "ABDM_TOKEN_EXPIRY_DAYS",
             "pdf2nhcx": "NHCX_TOKEN_EXPIRY_DAYS",
             "privacy_filter": "DEMO_TOKEN_EXPIRY_DAYS",
-            "forgensic": "FORGENSIC_TOKEN_EXPIRY_DAYS"
+            "forgensic": "FORGENSIC_TOKEN_EXPIRY_DAYS",
+            "karyotype": "KARYOTYPE_TOKEN_EXPIRY_DAYS"
         }
         expiry_days = int(os.getenv(expiry_env_map.get(normalized_service, "DEMO_TOKEN_EXPIRY_DAYS"), "1"))
         
