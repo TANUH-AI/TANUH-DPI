@@ -1,0 +1,10 @@
+# Only what `python -m forgensic.cli` needs -- no web server, queue or cloud packages.
+# Python 3.10 or newer.
+numpy
+opencv-python-headless>=4.8,<5  # 5.x breaks the C6 detector (see requirements.txt)
+pillow>=12.0  # >=12 reads AVIF natively
+pymupdf
+pyyaml
+# Optional: quotes the text next to each finding. Also needs the Tesseract program
+# installed (see forgensic/README.md). Verdicts are the same with or without it.
+pytesseract
