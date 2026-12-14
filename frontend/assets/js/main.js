@@ -68,6 +68,7 @@
             'AudioASR': 'navAudio',
             'HeadCTReportChecker': 'navHeadCTReportChecker',
             'Karyotype': 'navKaryotype',
+            'Balasuraksha': 'navBalasuraksha',
             'AboutUs': 'navAboutUs'
         };
         const id = navMap[tabName];
@@ -81,7 +82,7 @@
         if (servicesTrigger) servicesTrigger.classList.remove('active');
         if (docsTrigger) docsTrigger.classList.remove('active');
 
-        const servicesTabs = ['PDF2FHIR', 'PDF2NHCX', 'PrivacyFilter', 'ForgeryDetection', 'AudioASR', 'HeadCTReportChecker', 'Karyotype'];
+        const servicesTabs = ['PDF2FHIR', 'PDF2NHCX', 'PrivacyFilter', 'ForgeryDetection', 'AudioASR', 'HeadCTReportChecker', 'Karyotype', 'Balasuraksha'];
         const docsTabs = ['ClinicalDocs', 'InsuranceDocs', 'PrivacyDocs', 'ForgeryDocs', 'AudioDocs'];
         
         if (servicesTabs.includes(tabName)) {
@@ -251,6 +252,13 @@
                         const frame = document.querySelector('#Karyotype .karyo-frame');
                         if (frame) frame.src = `/karyoai/index.html#/${page}`;
                     }
+                    else if (tabName === 'Balasuraksha') {
+                        // The Balasuraksha web app lives in a frame; open its analysis or API page
+                        const page = sessionStorage.getItem('pendingLaunchSubTab') === 'balasuraksha-api' ? 'api' : 'analyze';
+                        sessionStorage.removeItem('pendingLaunchSubTab');
+                        const frame = document.querySelector('#Balasuraksha .balasuraksha-frame');
+                        if (frame) frame.src = `/balasuraksha/index.html#/${page}`;
+                    }
                 }, 300);
             }
         }
@@ -278,6 +286,7 @@
             else if (fileName === 'audioasr') fileName = 'audioasr';
             else if (fileName === 'headctreportchecker') fileName = 'ctreportchecker';
             else if (fileName === 'karyotype') fileName = 'karyotype';
+            else if (fileName === 'balasuraksha') fileName = 'balasuraksha';
             else if (fileName === 'aboutus') fileName = 'about';
             else if (fileName === 'apiaccess') fileName = 'apiaccess';
             else if (fileName === 'download') fileName = 'download';
@@ -539,6 +548,7 @@
         else if (tabName === 'AudioASR') navId = 'navAudio';
         else if (tabName === 'HeadCTReportChecker') navId = 'navHeadCTReportChecker';
         else if (tabName === 'Karyotype') navId = 'navKaryotype';
+        else if (tabName === 'Balasuraksha') navId = 'navBalasuraksha';
 
         if (navId) {
             document.querySelectorAll('.navbar .nav-link, .navbar .dropdown-item').forEach(el => el.classList.remove('active'));

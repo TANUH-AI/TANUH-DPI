@@ -72,6 +72,12 @@
         return isLocal ? 'http://localhost:8002/logs/karyotype-stats' : `${window.location.origin}/session-logger/logs/karyotype-stats`;
     }
 
+    function getMalnutritionStatsUrl() {
+        if (window.DPI_API_CONFIG && window.DPI_API_CONFIG.logger) return `${window.DPI_API_CONFIG.logger}/logs/malnutrition-stats`;
+        const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        return isLocal ? 'http://localhost:8002/logs/malnutrition-stats' : `${window.location.origin}/session-logger/logs/malnutrition-stats`;
+    }
+
     function getVisitUrl() {
         if (window.DPI_API_CONFIG && window.DPI_API_CONFIG.logger) return `${window.DPI_API_CONFIG.logger}/logs/visit`;
         const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
@@ -172,9 +178,9 @@
         let clinical = 0, insurance = 0;
         let states = [], districts = [];
         let docsRedacted = 0, pageVisits = 0, forgeryDocs = 0;
-        let audioProcessings = 0, ctProcessings = 0, karyotypeImages = 0;
+        let audioProcessings = 0, ctProcessings = 0, karyotypeImages = 0, malnutritionScreenings = 0;
 
-        const [statsRes, pfStatsRes, visitRes, forgeryRes, audioRes, ctRes, karyoRes] = await Promise.allSettled([
+        const [statsRes, pfStatsRes, visitRes, forgeryRes, audioRes, ctRes, karyoRes, malnutritionRes] = await Promise.allSettled([
             fetch(getStatsUrl(), { signal: AbortSignal.timeout(8000) }),
             fetchPfStats(),
             fetch(getVisitStatsUrl(), { signal: AbortSignal.timeout(6000) }),
@@ -182,6 +188,7 @@
             fetch(getAudioStatsUrl(), { signal: AbortSignal.timeout(6000) }),
             fetch(getCTStatsUrl(), { signal: AbortSignal.timeout(6000) }),
             fetch(getKaryotypeStatsUrl(), { signal: AbortSignal.timeout(6000) }),
+            fetch(getMalnutritionStatsUrl(), { signal: AbortSignal.timeout(6000) }),
         ]);
 
         if (statsRes.status === 'fulfilled' && statsRes.value.ok) {
@@ -239,6 +246,13 @@
             } catch(e) {}
         }
 
+        if (malnutritionRes.status === 'fulfilled' && malnutritionRes.value.ok) {
+            try {
+                const k = await malnutritionRes.value.json();
+                malnutritionScreenings = k.screenings_analyzed || 0;
+            } catch(e) {}
+        }
+
         // Cards
         const setTarget = (id, val) => {
             const el = document.getElementById(id);
@@ -252,6 +266,7 @@
         setTarget('statAudio',           audioProcessings);
         setTarget('statCTReports',       ctProcessings);
         setTarget('statKaryotype',       karyotypeImages);
+        setTarget('statBalasuraksha',    malnutritionScreenings);
 
         // Trigger animations for any elements that are already revealed
         document.querySelectorAll('.stat-value').forEach(el => {

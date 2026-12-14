@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Balasuraksha Documentation | TANUH DPI</title>
+    <link rel="icon" type="image/png" href="../assets/tanuh.png">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="docs-layout">
+        <div class="docs-sidebar">
+            <div class="docs-brand-header">
+                <div class="docs-brand-logos">
+                    <img src="../assets/tanuh.png" alt="TANUH Logo" class="docs-logo-img">
+                    <img src="../assets/MoE_Logo.svg" alt="MoE Logo" class="docs-logo-img">
+                    <img src="../assets/cbr.jpeg" alt="Centre for Brain Research" class="docs-logo-img">
+                    <img src="../assets/IISc_Logo.png" alt="IISc Logo" class="docs-logo-img">
+                </div>
+                <div class="docs-brand-title">TANUH DPI Docs</div>
+                <div class="docs-brand-subtitle">AI Centre of Excellence</div>
+            </div>
+        </div>
+
+        <main class="docs-main">
+            <div class="docs-content-inner">
+                <h1 style="margin-top:0.25rem;">Balasuraksha Documentation</h1>
+                <p style="font-size:1.1rem; color:var(--text-500); margin-bottom:2rem;">AI-assisted child malnutrition screening from photos. A research prototype, not a diagnostic device.</p>
+
+                <h1>1. Overview</h1>
+                <p>Balasuraksha takes one to four photos of a child (front, right, left, back) and, optionally, 13 clinical measurements, and gives a <strong>screening result</strong>: Healthy, Underweight, Stunted, or Stunted and Underweight, with a probability for each class, a per-view consistency check and flags for review. A clinician reviews every result.</p>
+                <p><strong>AI generated. Research use only. Not an approved tool. It should not be used for clinical judgement.</strong></p>
+
+                <h1>2. Model</h1>
+                <ol>
+                    <li>Each photo is resized to 288 px and scored by an EfficientNet-B2 image encoder (a 256-number feature per view)</li>
+                    <li>Features from all supplied views are averaged</li>
+                    <li>The optional clinical inputs (13 numbers) go through a small network and are fused with the image features</li>
+                    <li>A classification head gives the four class probabilities; the largest is the result, shown with its probability as confidence</li>
+                    <li>Each view is also scored alone, as a consistency check; views that disagree, or missing views, raise a flag</li>
+                </ol>
+
+                <h1>3. Usage</h1>
+                <ol>
+                    <li>Sign in and open <strong>Balasuraksha</strong> from the Services menu</li>
+                    <li>Add one to four photos (JPG, PNG, BMP or WebP, up to 25 MB each) and, if available, tick <strong>Provide clinical measurements</strong></li>
+                    <li>Press <strong>Analyze</strong>, then review the findings, the views and the QC notes</li>
+                    <li>Download the Word report or the JSON result, or start a new analysis</li>
+                </ol>
+
+                <h1>4. API</h1>
+                <p>Base path <code>/malnutrition/api/v1</code>. Sign-in is not switched on yet: it will follow the platform's authentication model. Until then, upload synthetic or fully de-identified test images only, and the service accepts a limited number of analyses at a time (HTTP 429 when busy), photos up to 25 MB and 50 megapixels (HTTP 413), and only JPEG, PNG, BMP and WebP.</p>
+                <ul>
+                    <li><code>POST /malnutrition/api/v1/analyze</code> (multipart fields <code>front</code>, <code>right</code>, <code>left</code>, <code>back</code>, optional <code>clinical</code> as JSON) returns the result and a <code>session_id</code></li>
+                    <li><code>GET /malnutrition/api/v1/sessions/{session_id}/result.json</code>: the result without photos or clinical values</li>
+                    <li><code>GET /malnutrition/api/v1/sessions/{session_id}/report.docx</code>: the Word report</li>
+                    <li><code>DELETE /malnutrition/api/v1/sessions/{session_id}</code>: remove the result now</li>
+                    <li><code>GET /malnutrition/api/v1/status</code> and <code>/health</code>: models, limits, liveness</li>
+                </ul>
+
+                <h1>5. Privacy &amp; Data Handling</h1>
+                <p>Photos and clinical values are held in server memory only: they are never written to disk, and file names are not stored. The result and the Word report (without photos and without clinical values) are kept for about an hour, or until you delete them, and are cleared when the service restarts. Downloads come from private storage. The images are not sent to any external AI service. Do not upload photos of identifiable children to a service that lacks the required approvals and consent.</p>
+
+                <h1>6. Limitations</h1>
+                <ul>
+                    <li>The model leans on its clinical inputs: from photos alone it is weak</li>
+                    <li>It has not been validated on other populations, cameras or settings, or by clinicians</li>
+                    <li>The <em>wasting_underweight</em> and <em>stunting</em> inputs come from the same measurements that define the labels, so filling them in mostly restates them</li>
+                    <li>Every result is a screening flag that needs review by a qualified clinician; the service gives no diagnosis</li>
+                </ul>
+            </div>
+        </main>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const mainContent = document.querySelector('.docs-main');
+            const sidebar = document.querySelector('.docs-sidebar');
+            if (mainContent && sidebar) {
+                const headers = mainContent.querySelectorAll('h1, h2');
+                let tocHtml = '<div class="docs-toc-container"><div class="docs-toc-title">On This Page</div><ul class="docs-toc-list">';
+                let hasHeaders = false;
+                headers.forEach((header, index) => {
+                    const text = header.textContent.trim();
+                    if (header.tagName === 'H1' && !/^\d+\./.test(text)) {
+                        return;
+                    }
+                    hasHeaders = true;
+                    if (!header.id) {
+                        header.id = 'doc-sec-' + index + '-' + text.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                    }
+                    const isH2 = header.tagName === 'H2';
+                    const itemClass = isH2 ? 'docs-toc-item docs-toc-item-h2' : 'docs-toc-item';
+                    tocHtml += `
+                        <li class="${itemClass}">
+                            <a href="#${header.id}" class="docs-toc-link" data-target="${header.id}">${text}</a>
+                        </li>
+                    `;
+                });
+                tocHtml += '</ul></div>';
+                if (hasHeaders) {
+                    sidebar.insertAdjacentHTML('beforeend', tocHtml);
+
+                    sidebar.querySelectorAll('.docs-toc-link').forEach(link => {
+                        link.addEventListener('click', (e) => {
+                            e.preventDefault();
+                            const targetId = link.getAttribute('data-target');
+                            const targetEl = document.getElementById(targetId);
+                            if (targetEl && mainContent) {
+                                const relativeTop = targetEl.getBoundingClientRect().top - mainContent.getBoundingClientRect().top + mainContent.scrollTop;
+                                mainContent.scrollTo({
+                                    top: relativeTop - 20,
+                                    behavior: 'smooth'
+                                });
+                                sidebar.querySelectorAll('.docs-toc-link').forEach(l => l.classList.remove('active'));
+                                link.classList.add('active');
+                            }
+                        });
+                    });
+
+                    const firstLink = sidebar.querySelector('.docs-toc-link');
+                    if (firstLink) firstLink.classList.add('active');
+
+                    mainContent.addEventListener('scroll', () => {
+                        const headingElements = Array.from(mainContent.querySelectorAll('h1, h2')).filter(h => h.id);
+                        const containerTop = mainContent.getBoundingClientRect().top;
+                        let currentActiveId = '';
+
+                        headingElements.forEach(header => {
+                            const rect = header.getBoundingClientRect();
+                            if (rect.top - containerTop <= 80) {
+                                currentActiveId = header.id;
+                            }
+                        });
+                        if (currentActiveId) {
+                            sidebar.querySelectorAll('.docs-toc-link').forEach(link => {
+                                if (link.getAttribute('data-target') === currentActiveId) {
+                                    link.classList.add('active');
+                                } else {
+                                    link.classList.remove('active');
+                                }
+                            });
+                        }
+                    });
+                }
+            }
+        });
+    </script>
+</body>
+</html>

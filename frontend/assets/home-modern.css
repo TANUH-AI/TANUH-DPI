@@ -290,6 +290,13 @@ body {
     }
 }
 
+/* Eight service quick links: four on each of two rows (the auto-fit above would leave the eighth alone on a second row) */
+@media (min-width: 769px) {
+    .hero-services {
+        grid-template-columns: repeat(4, 1fr) !important;
+    }
+}
+
 .hero-service-card {
     display: flex !important;
     align-items: center !important;
@@ -480,7 +487,7 @@ body {
     }
 }
 
-/* Seven service cards: four on the first row, the other three centred below */
+/* Eight service cards: four on each of two rows (any odd one out is centred below) */
 @media (min-width: 1025px) {
     #Home .ecosystem-grid {
         display: flex !important;
