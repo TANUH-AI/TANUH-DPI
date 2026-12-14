@@ -1,0 +1,41 @@
+/* Light theme only: the reference dark-mode blocks were removed from style.css and layout.css. */
+:root{color-scheme:light}
+/* Malnutrition-specific additions on top of the reference style.css + layout.css (reference dark-mode blocks removed: light theme only). */
+
+/* four-view upload tiles */
+.vgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.drop.vt{position:relative;padding:22px 12px;background:var(--card);border:1px dashed #94a3b8;border-radius:12px;min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.drop.vt.has{padding:10px;cursor:default;border-style:solid;border-color:var(--line);background:var(--soft)}
+.drop.vt img{width:100%;height:130px;object-fit:contain;background:#fff;border-radius:6px;border:1px solid var(--line)}
+.drop.vt .vn{display:flex;justify-content:space-between;align-items:baseline;gap:8px;width:100%;margin-top:8px;font-size:13px}
+.drop.vt .vx{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.drop.vt .vx:hover{border-color:var(--bad);color:var(--bad)}
+.vhint{font-size:13px;margin:10px 0 4px}
+.up.flat .opt{margin:14px 0 0}
+.up.flat .opt select{max-width:100%;font-size:13px;padding:7px 10px}
+.clin{margin-top:6px}
+.cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+.cf{display:grid;gap:4px;font-size:12px;color:var(--mut)}
+.cf small{color:var(--mut)}
+.cf input{font:inherit;font-size:13px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:0}
+.cf input:focus{border-color:var(--teal)}
+.clin .banner{margin-top:12px}
+.clin code{font-family:var(--mono);font-size:12px}
+.up.flat .row-r{margin-top:16px}
+
+/* class probability bars */
+.pbars{display:grid;gap:8px;margin-top:6px}
+.pbar{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) 56px;gap:10px;align-items:center;font-size:13px}
+.pbar .pl{overflow-wrap:anywhere}
+.pbar .pt{height:10px;border-radius:99px;background:var(--grey-bg);overflow:hidden}
+.pbar .pt i{display:block;height:100%;border-radius:99px;background:#94a3b8}
+.pbar.top .pt i{background:var(--teal)}
+.pbar.top .pl,.pbar.top .pv{font-weight:700}
+.pbar .pv{text-align:right;font-variant-numeric:tabular-nums}
+.insp-head .conf{margin-left:2px}
+
+/* result headline can be long ("Stunted and Underweight") */
+.stat.wide b{font-family:var(--font)}
+
+@media (max-width:900px){.vgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.pbar{grid-template-columns:1fr 56px}.pbar .pt{grid-column:1 / -1;order:3}}

@@ -1,0 +1,14 @@
+# Backend dependencies (CPU only; about 1.5 GB image). Versions are the ones the tests passed with.
+--extra-index-url https://download.pytorch.org/whl/cpu
+fastapi==0.168.0
+uvicorn==0.56.0
+python-multipart==0.0.34
+python-docx==1.2.0
+pillow==13.0.0
+numpy==2.5.4
+torch==2.15.0
+torchvision==0.29.2
+timm==0.9.12
+google-cloud-storage==3.18.1
+# transitive packages with security fixes: keep at or above these
+filelock>=4.3.0
