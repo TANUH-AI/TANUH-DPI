@@ -329,3 +329,9 @@ empty_results.sh
 .gitmodules
 .gitattributes
 pdf2abdm/docker-compose.yml
+
+# ── KaryoAI: model files (mounted or downloaded at runtime) and UI build output ──
+karyotype/MODELS/
+karyotype/ui/node_modules/
+karyotype/ui/dist/
+!karyotype/.env.example
