@@ -335,3 +335,9 @@ karyotype/MODELS/
 karyotype/ui/node_modules/
 karyotype/ui/dist/
 !karyotype/.env.example
+
+# ── Balasuraksha (malnutrition): model file (mounted or downloaded at runtime) and UI build output ──
+malnutrition/MODELS/
+malnutrition/ui/node_modules/
+malnutrition/ui/dist/
+!malnutrition/.env.example

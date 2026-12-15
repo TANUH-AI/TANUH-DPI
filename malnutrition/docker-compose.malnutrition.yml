@@ -1,0 +1,37 @@
+# Balasuraksha (child malnutrition screening) on its own VM: one API container (port 8080). Not part of the platform's
+# docker-compose.yml / docker-compose.prod.yml, which run on every platform VM.
+#
+#   cd malnutrition && cp .env.example .env     # non-secret values only
+#   docker compose -f docker-compose.malnutrition.yml up -d --build
+#   curl -s localhost:8080/api/v1/health
+#
+# Build context is the repository root. Model files are not in the image: the API downloads them from MAL_MODELS_URI
+# into the mal_models volume and checks every hash. Run ONE instance: results are kept in this process's memory.
+name: malnutrition
+
+services:
+  api:
+    image: ${MAL_IMAGE:-malnutrition-api:local}
+    build:
+      context: ..
+      dockerfile: malnutrition/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - mal_models:/models
+    ports:
+      - "${MAL_BIND:-0.0.0.0}:${MAL_PORT:-8080}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: ${MAL_MEM:-4g}
+    pids_limit: 256
+    logging:
+      driver: ${MAL_LOG_DRIVER:-json-file}
+      options: {}
+
+volumes:
+  mal_models:

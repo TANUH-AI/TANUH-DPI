@@ -1,0 +1,2 @@
+# Model files of the service, relative to BACKEND/MODELS/ (not in git). Checked by weights.py; downloaded from MAL_MODELS_URI when missing.
+bdeb637d2887dfa56deaa519bf2f7b35abc3f582bb018c11c6a30d705caafced *best_multiclass_4view_anthrovision.pth
