@@ -1,0 +1,62 @@
+# KaryoAI on its own VM: API (port 8080), Celery worker, Redis. Karyotype only: never add these services to the
+# platform's docker-compose.yml / docker-compose.prod.yml, which run on every platform VM.
+#
+#   cd karyotype && cp .env.example .env     # non-secret values only
+#   docker compose -f docker-compose.karyotype.yml up -d --build
+#   curl -s localhost:8080/api/v1/health
+#
+# Build context is the repository root (the image needs common/). Model files are not in the image: the worker
+# downloads them from KARYOTYPE_MODELS_URI into the karyotype_models volume and checks every hash.
+name: karyotype
+
+x-karyotype: &karyotype
+  image: ${KARYOTYPE_IMAGE:-karyotype:local}
+  build:
+    context: ..
+    dockerfile: karyotype/Dockerfile
+  restart: unless-stopped
+  env_file:
+    - .env
+  environment:
+    PYTHONUNBUFFERED: "1"
+    PYTHONPATH: /app
+    REDIS_URL: redis://redis:6379/0
+    STORAGE_BACKEND: ${STORAGE_BACKEND:-gcs}
+  volumes:
+    - karyotype_models:/app/karyotype/MODELS
+    - karyotype_data:/tmp/karyotype_data         # used only with STORAGE_BACKEND=local (one VM, no bucket)
+  depends_on:
+    - redis
+  logging:
+    driver: ${KARYOTYPE_LOG_DRIVER:-json-file}
+    options: {}
+
+services:
+  redis:
+    image: redis:7.4-alpine
+    # Job records only (they expire); nothing to keep across restarts. Not published outside the compose network.
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "512mb",
+              "--maxmemory-policy", "noeviction"]
+    restart: unless-stopped
+
+  api:
+    <<: *karyotype
+    ports:
+      - "${KARYOTYPE_BIND:-0.0.0.0}:${KARYOTYPE_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(urllib.request.urlopen('http://127.0.0.1:8080/api/v1/health', timeout=5).status != 200)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # Each worker process holds all models (about 2 GB of RAM) and uses OMP_NUM_THREADS cores.
+  worker:
+    <<: *karyotype
+    command: >
+      celery -A karyotype.celery_app worker --loglevel=info
+      --concurrency=${KARYOTYPE_WORKER_CONCURRENCY:-2} -Q karyotype -n karyotype-worker@%h
+
+volumes:
+  karyotype_models:
+  karyotype_data:
