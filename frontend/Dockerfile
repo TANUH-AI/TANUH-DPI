@@ -6,6 +6,14 @@ RUN npm ci --no-audit --no-fund
 COPY karyotype/ui/ ./
 RUN npm run build
 
+# Balasuraksha web app (React), built here and served as static files under /balasuraksha/
+FROM node:22-alpine AS balasuraksha-ui
+WORKDIR /ui
+COPY malnutrition/ui/package.json malnutrition/ui/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY malnutrition/ui/ ./
+RUN npm run build
+
 FROM httpd:alpine
 
 # Enable more detailed access logs
@@ -34,5 +42,6 @@ RUN echo "Include conf/extra/proxy-rules.conf" >> /usr/local/apache2/conf/httpd.
 
 COPY frontend/ /usr/local/apache2/htdocs/
 COPY --from=karyoai-ui /ui/dist/ /usr/local/apache2/htdocs/karyoai/
+COPY --from=balasuraksha-ui /ui/dist/ /usr/local/apache2/htdocs/balasuraksha/
 
 EXPOSE 8080

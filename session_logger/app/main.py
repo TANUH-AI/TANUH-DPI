@@ -197,6 +197,7 @@ _DOCUMENT_METRIC_TYPES = {
     "privacy_filter": "privacy_document",
     "forgensic": "forgery_document",
     "karyotype": "karyotype_image",
+    "malnutrition": "malnutrition_screening",
 }
 
 
@@ -300,6 +301,7 @@ def _doc_type_enum(service: str) -> str:
         "audio_asr": "audio_document",
         "ct_report_checker": "ct_report",
         "karyotype": "karyotype_image",
+        "malnutrition": "malnutrition_screening",
     }
     return mapping.get(service, service)
 
@@ -307,7 +309,7 @@ def _doc_type_enum(service: str) -> str:
 # ── Pydantic schemas ──────────────────────────────────────────────────────────
 
 class SessionLogCreate(BaseModel):
-    service:      Literal["pdf2abdm", "pdf2nhcx", "privacy_filter", "forgensic", "audio_asr", "ct_report_checker", "karyotype"]
+    service:      Literal["pdf2abdm", "pdf2nhcx", "privacy_filter", "forgensic", "audio_asr", "ct_report_checker", "karyotype", "malnutrition"]
     ip_address:   Optional[str]  = "unknown"
     state:        Optional[str]  = None
     city:         Optional[str]  = None
@@ -687,6 +689,18 @@ def karyotype_stats(db: Session = Depends(get_db)):
         .scalar() or 0
     )
     return {"images_analyzed": images_analyzed}
+
+
+@app.get("/logs/malnutrition-stats", tags=["Analytics"],
+         summary="Balasuraksha usage stats")
+def malnutrition_stats(db: Session = Depends(get_db)):
+    """Return the number of child malnutrition screenings from the database."""
+    screenings_analyzed = (
+        db.query(func.count(SessionLog.session_id))
+        .filter(SessionLog.document_type == "malnutrition_screening")
+        .scalar() or 0
+    )
+    return {"screenings_analyzed": screenings_analyzed}
 
 
 # ── NHCX Page Visit tracking ──────────────────────────────────────────────────
