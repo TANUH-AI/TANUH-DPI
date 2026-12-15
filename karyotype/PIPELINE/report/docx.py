@@ -4,7 +4,6 @@ review suggestions, pipeline stages, QC, flags, the four images, chromosome tabl
 limitations). Every page footer carries the research-prototype disclaimer and the page number."""
 import datetime
 import io
-import re
 import zipfile
 from xml.sax.saxutils import escape
 
@@ -33,11 +32,12 @@ NS = ('xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
       'xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"')
 REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-_BAD = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff￾￿]")     # not allowed in XML 1.0
+# Code points that XML 1.0 does not allow: control characters except tab / LF / CR, lone surrogates, U+FFFE, U+FFFF.
+_BAD = dict.fromkeys([*range(0x00, 0x09), 0x0B, 0x0C, *range(0x0E, 0x20), *range(0xD800, 0xE000), 0xFFFE, 0xFFFF])
 
 
 def _t(s):
-    return escape(_BAD.sub("", str(s)))
+    return escape(str(s).translate(_BAD))
 
 
 def _run(text, bold=False, italic=False, color=None, size=None):

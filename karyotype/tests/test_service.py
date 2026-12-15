@@ -362,11 +362,11 @@ class Platform(Base):
 
         def sign(job, name, *, filename, mime, seconds):
             signed.append((job, name, filename, mime, seconds))
-            return f"https://storage.example/{name}?X-Goog-Signature=abc"
+            return f"https://storage.googleapis.com/b/{name}?X-Goog-Signature=abc"
 
         with mock.patch.object(self.store, "sign", sign, create=True):
             body = self.client.get(url).json()
-            self.assertTrue(body["url"].startswith("https://storage.example/report.pdf"))
+            self.assertTrue(body["url"].startswith("https://storage.googleapis.com/b/report.pdf"))
             self.assertEqual(body["expires_in"], config.SIGNED_URL_SECONDS)
             self.assertEqual(body["filename"], f"karyotype_{job_id[:8]}_karyotype_report.pdf")
             self.assertNotIn("patient", body["filename"], "uploaded file names never go into a URL")
@@ -377,11 +377,43 @@ class Platform(Base):
             with mock.patch.object(config, "SIGNED_URLS", "only"):
                 r = self.client.get(f"/api/v1/jobs/{job_id}/files/result.json", follow_redirects=False)
                 self.assertEqual(r.status_code, 307)
-                self.assertTrue(r.headers["location"].startswith("https://storage.example/result.json"))
+                self.assertTrue(r.headers["location"].startswith("https://storage.googleapis.com/b/result.json"))
+            with mock.patch.object(config, "SIGNED_URLS", "only"), \
+                    mock.patch.object(self.store, "sign", lambda *a, **k: "https://elsewhere.example/x", create=True):
+                r = self.client.get(f"/api/v1/jobs/{job_id}/files/result.json", follow_redirects=False)
+                self.assertEqual(r.status_code, 503, "never redirect to anything but the private bucket")
             with mock.patch.object(config, "SIGNED_URLS", "off"):
                 self.assertEqual(self.client.get(url).status_code, 404)
         self.client.delete(f"/api/v1/jobs/{job_id}")
         self.assertIsNone(self.store.get(job_id, "report.pdf"), "download copies go with the job")
+
+
+class LocalStorageGuards(unittest.TestCase):
+    def test_paths_stay_inside_the_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            s, job_id = storage.LocalStorage(Path(tmp)), uuid.uuid4().hex
+            s.put(job_id, "input", b"1")
+            self.assertEqual(s.get(job_id, "input"), b"1")
+            self.assertEqual(list(Path(tmp, job_id).iterdir()), [Path(tmp, job_id, "input")], "no temp file left")
+            for bad in ("../x", "A" * 32, "", job_id + "\n", "../" + job_id):    # "$" would have accepted the newline
+                with self.assertRaises(ValueError):
+                    s.put(bad, "input", b"")
+                with self.assertRaises(ValueError):
+                    s.get(bad, "input")
+                with self.assertRaises(ValueError):
+                    s.delete_job(bad)
+            for bad in ("../input", "other", ""):
+                with self.assertRaises(ValueError):
+                    s.get(job_id, bad)
+            s.delete(job_id, "input")
+            s.delete_job(job_id)
+            self.assertFalse(Path(tmp, job_id).exists())
+
+
+class WordReport(unittest.TestCase):
+    def test_xml_forbidden_characters_are_dropped(self):
+        from karyotype.PIPELINE.report import docx
+        self.assertEqual(docx._t("a\x00b\x0bc\ud800d\ufffee\uffff\tf\n&<"), "abcde\tf\n&amp;&lt;")
 
 
 class FakeBlob:

@@ -45,7 +45,7 @@ export default function Upload({ onAnalyze, busy, phase, error, setError, stageN
           <button className="btn p lg" disabled={!file || busy} onClick={() => onAnalyze(file)}>{busy ? <><span className="spin" />Analyzing...</> : 'Analyze Image'}</button>
         </div>
       </div>
-      {file && <div className="prev"><img src={preview} alt="Selected image preview" /><div><b>{file.name}</b><br /><small className="muted">{(file.size / 1048576).toFixed(2)} MB</small></div></div>}
+      {file && <div className="prev"><img src={preview.startsWith('blob:') ? preview : undefined} alt="Selected image preview" /><div><b>{file.name}</b><br /><small className="muted">{(file.size / 1048576).toFixed(2)} MB</small></div></div>}
       {busy && <div className="proc"><span className="spin" aria-hidden="true" />
         <div><b>{PHASE[phase] || 'Analyzing...'}</b> <span className="muted">{secs} s</span>
           <div className="muted" style={{ fontSize: 13 }}>A worker runs every stage below in one task, so no per-stage progress is available.</div>

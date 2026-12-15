@@ -16,7 +16,7 @@ from typing import Dict, Optional
 from . import config
 
 log = logging.getLogger("karyotype.storage")
-JOB_ID = re.compile(r"^[0-9a-f]{32}$")
+JOB_ID = re.compile(r"^[0-9a-f]{32}\Z")                 # \Z, not $: "$" would also accept a trailing newline
 NAMES = ("input", "state.npz", "result.json.gz",
          "result.json", "report.docx", "report.pdf", "karyogram.png")      # the last four: copies behind signed URLs
 CLOUD_SCOPE = "https://www.googleapis.com/auth/cloud-platform"
@@ -37,28 +37,38 @@ class LocalStorage:
     def __init__(self, root: Path):
         self.root = Path(root)
 
-    def put(self, job_id: str, name: str, data: bytes) -> None:
+    def _path(self, job_id: str, name: Optional[str] = None, tmp: bool = False) -> str:
+        """The one place a path is built: validated id and name, and the result must stay inside the root."""
         _check(job_id, name)
-        d = self.root / job_id
-        d.mkdir(parents=True, exist_ok=True)
-        tmp = d / f".{name}.{os.getpid()}.tmp"
-        tmp.write_bytes(data)
-        os.replace(tmp, d / name)                      # readers never see a half-written file
+        root = os.path.abspath(self.root)
+        leaf = (f".{name}.{os.getpid()}.tmp" if tmp else name) or ""
+        path = os.path.normpath(os.path.join(root, job_id, leaf))
+        if not path.startswith(root + os.sep):
+            raise ValueError("path outside the storage root")
+        return path
+
+    def put(self, job_id: str, name: str, data: bytes) -> None:
+        os.makedirs(self._path(job_id), exist_ok=True)
+        tmp = self._path(job_id, name, tmp=True)
+        with open(tmp, "wb") as fh:
+            fh.write(data)
+        os.replace(tmp, self._path(job_id, name))      # readers never see a half-written file
 
     def get(self, job_id: str, name: str) -> Optional[bytes]:
-        _check(job_id, name)
         try:
-            return (self.root / job_id / name).read_bytes()
+            with open(self._path(job_id, name), "rb") as fh:
+                return fh.read()
         except FileNotFoundError:
             return None
 
     def delete(self, job_id: str, name: str) -> None:
-        _check(job_id, name)
-        (self.root / job_id / name).unlink(missing_ok=True)
+        try:
+            os.unlink(self._path(job_id, name))
+        except FileNotFoundError:
+            pass
 
     def delete_job(self, job_id: str) -> None:
-        _check(job_id)
-        shutil.rmtree(self.root / job_id, ignore_errors=True)
+        shutil.rmtree(self._path(job_id), ignore_errors=True)
 
     def list_jobs(self) -> Dict[str, float]:
         """job_id -> age in seconds of its newest change."""

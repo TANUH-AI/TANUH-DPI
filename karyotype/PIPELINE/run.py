@@ -298,7 +298,7 @@ class Session:
         res["images"] = {k: portal.to_data_url(v) for k, v in self._images.items()}
         errs = schema.validate(res)
         if errs:                                         # contract violation = bug; never ship silently
-            log.error("schema violations: %s", errs)
+            log.error("result violates the schema contract (%d problems); run schema.validate() on the result", len(errs))
             raise PipelineError("Internal consistency check failed while assembling the result.", 500)
         self.result = res
 

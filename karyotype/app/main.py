@@ -47,6 +47,7 @@ from .util import clean, image_pixels, pack, safe_name, summarize, to_json, unpa
 log = logging.getLogger("karyotype.api")
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 FILES = ("result.json", "report.docx", "report.pdf", "karyogram.png")
+SIGNED_URL_PREFIX = "https://storage.googleapis.com/"      # V4 signed URLs of Cloud Storage; the only redirect target
 EXPIRED = "Job not found or expired. Results are kept for a limited time; upload the image again."
 
 
@@ -347,7 +348,10 @@ def job_file(job_id: str, name: str, claims: Dict[str, Any] = Depends(require_be
     if name not in FILES:
         raise HTTPException(404, "File not found")
     if config.SIGNED_URLS == "only":
-        return RedirectResponse(_signed(job_id, name)["url"], status_code=307)
+        url = _signed(job_id, name)["url"]
+        if not url.startswith(SIGNED_URL_PREFIX):          # only ever to the private bucket, never anywhere else
+            raise HTTPException(503, "Signed download links are not available on this server.")
+        return RedirectResponse(url, status_code=307)
     data, mime, suffix, how = _render(job_id, name)
     return Response(data, media_type=mime,
                     headers={"Content-Disposition": f'{how}; filename="{safe_name(job.get("filename"), suffix)}"'})
