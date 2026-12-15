@@ -32,7 +32,7 @@ load_secrets()
 from fastapi import APIRouter, Depends, FastAPI, File, HTTPException, Query, Request, UploadFile  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.openapi.docs import get_swagger_ui_html  # noqa: E402
-from fastapi.responses import JSONResponse, RedirectResponse, Response  # noqa: E402
+from fastapi.responses import JSONResponse, Response  # noqa: E402
 from pydantic import BaseModel, ConfigDict  # noqa: E402
 
 from common.metrics import instrument_fastapi  # noqa: E402
@@ -351,7 +351,7 @@ def job_file(job_id: str, name: str, claims: Dict[str, Any] = Depends(require_be
         url = _signed(job_id, name)["url"]
         if not url.startswith(SIGNED_URL_PREFIX):          # only ever to the private bucket, never anywhere else
             raise HTTPException(503, "Signed download links are not available on this server.")
-        return RedirectResponse(url, status_code=307)
+        return Response(status_code=307, headers={"Location": url})      # url checked above: private bucket only
     data, mime, suffix, how = _render(job_id, name)
     return Response(data, media_type=mime,
                     headers={"Content-Disposition": f'{how}; filename="{safe_name(job.get("filename"), suffix)}"'})

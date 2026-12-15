@@ -6,10 +6,25 @@ import Icon from './Icons.jsx';
 const PHASE = { uploading: 'Uploading...', queued: 'Waiting for a free worker...', processing: 'Analyzing...', complete: 'Loading the result...' };
 
 export default function Upload({ onAnalyze, busy, phase, error, setError, stageNames, go }) {
-  const [file, setFile] = useState(null), [preview, setPreview] = useState(''), [hot, setHot] = useState(false), [secs, setSecs] = useState(0);
+  const [file, setFile] = useState(null), [hot, setHot] = useState(false), [secs, setSecs] = useState(0);
   const input = useRef(null);
 
-  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  const thumb = useRef(null);
+
+  useEffect(() => {                                 // thumbnail drawn on a canvas: the file never becomes a URL or markup
+    const c = thumb.current;
+    if (!file || !c) return undefined;
+    let live = true;
+    createImageBitmap(file).then(bmp => {
+      if (!live) { bmp.close(); return; }
+      const k = Math.min(1, 128 / bmp.height, 240 / bmp.width);
+      c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      c.style.display = '';
+      bmp.close();
+    }).catch(() => { if (live) c.style.display = 'none'; });   // e.g. TIFF: no preview, the upload still works
+    return () => { live = false; };
+  }, [file]);
   useEffect(() => {
     if (!busy) { setSecs(0); return undefined; }
     const t0 = Date.now(), h = setInterval(() => setSecs(Math.round((Date.now() - t0) / 1000)), 1000);
@@ -22,9 +37,9 @@ export default function Upload({ onAnalyze, busy, phase, error, setError, stageN
     if (!((f.type && f.type.startsWith('image/')) || EXT_OK.test(f.name))) return setError('Please choose an image file (JPG, PNG, BMP, TIFF).');
     if (f.size > MAX_MB * 1048576) return setError(`File is larger than the ${MAX_MB} MB limit.`);
     if (f.size === 0) return setError('The file is empty.');
-    setFile(f); setPreview(URL.createObjectURL(f));
+    setFile(f);
   };
-  const clear = () => { setFile(null); setPreview(''); setError(''); if (input.current) input.current.value = ''; };
+  const clear = () => { setFile(null); setError(''); if (input.current) input.current.value = ''; };
   const names = (stageNames && stageNames.length ? stageNames : STAGES);
 
   return (
@@ -45,7 +60,7 @@ export default function Upload({ onAnalyze, busy, phase, error, setError, stageN
           <button className="btn p lg" disabled={!file || busy} onClick={() => onAnalyze(file)}>{busy ? <><span className="spin" />Analyzing...</> : 'Analyze Image'}</button>
         </div>
       </div>
-      {file && <div className="prev"><img src={preview.startsWith('blob:') ? preview : undefined} alt="Selected image preview" /><div><b>{file.name}</b><br /><small className="muted">{(file.size / 1048576).toFixed(2)} MB</small></div></div>}
+      {file && <div className="prev"><canvas ref={thumb} role="img" aria-label="Selected image preview" /><div><b>{file.name}</b><br /><small className="muted">{(file.size / 1048576).toFixed(2)} MB</small></div></div>}
       {busy && <div className="proc"><span className="spin" aria-hidden="true" />
         <div><b>{PHASE[phase] || 'Analyzing...'}</b> <span className="muted">{secs} s</span>
           <div className="muted" style={{ fontSize: 13 }}>A worker runs every stage below in one task, so no per-stage progress is available.</div>
