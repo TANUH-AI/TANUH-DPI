@@ -1,3 +1,11 @@
+# KaryoAI web app (React), built here and served as static files under /karyoai/
+FROM node:22-alpine AS karyoai-ui
+WORKDIR /ui
+COPY karyotype/ui/package.json karyotype/ui/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY karyotype/ui/ ./
+RUN npm run build
+
 FROM httpd:alpine
 
 # Enable more detailed access logs
@@ -25,5 +33,6 @@ COPY frontend/httpd.conf /usr/local/apache2/conf/extra/proxy-rules.conf
 RUN echo "Include conf/extra/proxy-rules.conf" >> /usr/local/apache2/conf/httpd.conf
 
 COPY frontend/ /usr/local/apache2/htdocs/
+COPY --from=karyoai-ui /ui/dist/ /usr/local/apache2/htdocs/karyoai/
 
 EXPOSE 8080

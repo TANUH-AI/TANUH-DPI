@@ -480,6 +480,20 @@ body {
     }
 }
 
+/* Seven service cards: four on the first row, the other three centred below */
+@media (min-width: 1025px) {
+    #Home .ecosystem-grid {
+        display: flex !important;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    #Home .ecosystem-grid > .eco-card {
+        flex: 0 0 calc(25% - 1.5rem);
+        height: auto;
+    }
+}
+
 .eco-card {
     border: 1px solid rgba(20, 134, 140, 0.06) !important;
     border-radius: var(--radius-lg) !important;
