@@ -135,7 +135,9 @@ def _startup():
 
 
 class Guard:
-    """Pure ASGI wrapper: strips an optional path prefix and refuses oversize request bodies before they are parsed."""
+    """Pure ASGI wrapper: strips an optional path prefix, refuses oversize request bodies before they are parsed, and
+    admits an analysis (or answers 429 when the server is busy) BEFORE any of the upload is read, so many parallel large
+    uploads cannot fill the memory limit."""
 
     def __init__(self, inner):
         self.inner = inner
@@ -155,6 +157,18 @@ class Guard:
                 too_big = True
             if too_big:
                 return await _reject(send, 413, "The upload is too large.")
+        admitted = False
+        if scope.get("method") == "POST" and scope.get("path") == "/api/v1/analyze" and _key_present(scope):
+            if not _admit():
+                return await _reject(send, 429, "The server is busy. Please try again in a minute.")
+            admitted = True
+        try:
+            await self._guarded(scope, receive, send)
+        finally:
+            if admitted:
+                _leave()
+
+    async def _guarded(self, scope, receive, send):
         seen = 0
         refused = False
         started = False
@@ -186,6 +200,14 @@ class Guard:
                 raise
         if refused and not started:
             await _reject(send, 413, "The upload is too large.")
+
+
+def _key_present(scope) -> bool:
+    """With API keys configured, a request without a valid key is not admitted: the app answers 401 without reading it."""
+    if not config.API_KEYS:
+        return True
+    key = dict(scope.get("headers", [])).get(b"x-api-key", b"")
+    return any(hmac.compare_digest(key, k.encode()) for k in config.API_KEYS)
 
 
 async def _reject(send, status, message):
@@ -405,12 +427,9 @@ async def analyze(clinical: str = Form("", max_length=4000), front: UploadFile =
     if not named:
         raise HTTPException(400, "Upload at least one image (front, right, left or back).")
     clin = _parse_clinical(clinical)
-    if not _admit():
-        raise HTTPException(429, "The server is busy. Please try again in a minute.", )
     try:
         result = await run_in_threadpool(_analyze, named, clin)
     finally:
-        _leave()
         named.clear()
     sid = uuid.uuid4().hex
     result["session_id"] = sid
@@ -423,7 +442,7 @@ async def analyze(clinical: str = Form("", max_length=4000), front: UploadFile =
             if config.SIGNED_URLS == "only":
                 raise HTTPException(503, "The result could not be stored for download. Please try again.")
     with _sessions_lock:
-        _sessions[sid] = {"t": time.time(), "result": result}
+        _sessions[sid] = {"t": time.time(), "result": _kept(result)}
     _expire()
     log.info("analysis done tag=%s views=%d seconds=%s", _sid_tag(sid), len(result["inputs"]["views"]), result["qc"]["seconds"])
     return result
@@ -438,11 +457,17 @@ def _session(sid):
     return s["result"]
 
 
-def _result_json_bytes(r) -> bytes:
-    """The downloadable result: no photos and no clinical values."""
+def _kept(r) -> dict:
+    """What stays in memory after the first response: the result without the photo thumbnails and the clinical values.
+    Nothing serves them again, and the downloads never contain them."""
     out = {k: v for k, v in r.items() if k != "images"}
     out["inputs"] = {k: v for k, v in r["inputs"].items() if k != "clinical_values"}
-    return json.dumps(out, indent=2).encode()
+    return out
+
+
+def _result_json_bytes(r) -> bytes:
+    """The downloadable result: no photos and no clinical values."""
+    return json.dumps(_kept(r), indent=2).encode()
 
 
 def _report_docx_bytes(r) -> bytes:

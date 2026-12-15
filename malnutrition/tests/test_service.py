@@ -162,6 +162,60 @@ def test_busy_server_answers_429(client, monkeypatch):
     monkeypatch.setattr(server, "_inflight", 0)
 
 
+def _asgi_post(path="/api/v1/analyze", headers=()):
+    """Drive the outer ASGI app directly: returns (status, body_reads, inflight_while_reading)."""
+    import asyncio
+    seen = {"reads": 0, "status": None}
+
+    async def receive():
+        seen["reads"] += 1
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(msg):
+        if msg["type"] == "http.response.start":
+            seen["status"] = msg["status"]
+
+    scope = {"type": "http", "method": "POST", "path": path, "headers": list(headers), "query_string": b"",
+             "http_version": "1.1", "scheme": "http", "server": ("test", 80), "client": ("127.0.0.1", 1)}
+    asyncio.run(server.app(scope, receive, send))
+    return seen
+
+
+def test_busy_server_is_refused_before_the_upload_is_read(client, monkeypatch):
+    """The 429 comes from the outer guard: not one byte of the request body is read, let alone decoded."""
+    monkeypatch.setattr(server, "_inflight", config.MAX_CONCURRENT + config.MAX_QUEUED)
+    seen = _asgi_post(headers=[(b"content-type", b"multipart/form-data; boundary=x"), (b"content-length", b"1000")])
+    assert seen["status"] == 429
+    assert seen["reads"] == 0
+    assert server._inflight == config.MAX_CONCURRENT + config.MAX_QUEUED     # a refused request holds no slot
+
+
+def test_an_admitted_request_always_gives_its_slot_back(client, monkeypatch):
+    monkeypatch.setattr(server, "_inflight", 0)
+    for files in ({"front": ("a.jpg", img(), "image/jpeg")}, {"front": ("a.txt", b"not an image", "text/plain")}, {}):
+        client.post("/api/v1/analyze", files=files or None)      # ok, 422 (not an image) and 400 (no file)
+        assert server._inflight == 0
+    assert analyze(client).status_code == 200 and server._inflight == 0
+
+
+def test_requests_without_a_valid_key_do_not_use_a_slot(client, monkeypatch):
+    monkeypatch.setattr(config, "API_KEYS", {"k" * 20})
+    monkeypatch.setattr(server, "_inflight", config.MAX_CONCURRENT + config.MAX_QUEUED)
+    assert _asgi_post()["status"] == 401                         # not 429: unauthenticated callers learn nothing about load
+
+
+def test_thumbnails_and_clinical_values_are_not_kept_in_memory(client):
+    r = analyze(client, data={"clinical": json.dumps(CLIN)})
+    assert r.status_code == 200
+    body = r.json()
+    assert "images" in body and body["inputs"]["clinical_values"]            # the first response still has them
+    kept = server._sessions[body["session_id"]]["result"]
+    assert "images" not in kept
+    assert "clinical_values" not in kept["inputs"]
+    assert client.get(f"/api/v1/sessions/{body['session_id']}/result.json").status_code == 200   # downloads still work
+    assert client.get(f"/api/v1/sessions/{body['session_id']}/report.docx").status_code == 200
+
+
 def test_path_prefix_is_stripped(client, monkeypatch):
     monkeypatch.setattr(config, "ROOT_PATH", "/malnutrition")
     assert client.get("/malnutrition/api/v1/health").status_code == 200
