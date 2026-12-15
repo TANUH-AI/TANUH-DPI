@@ -8,15 +8,18 @@ export class ApiError extends Error {
   constructor(message, status) { super(message); this.status = status; }
 }
 
+const UNREACHABLE = 'The Balasuraksha analysis server is not reachable right now. Try again later.';
+
 async function parse(r, fallback) {
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new ApiError(j.error || `${fallback} (HTTP ${r.status}).`, r.status);
+  // an error that came from the service has a message; a gateway or proxy page (502, 503, 504, a 500 or 404 without one) does not
+  if (!r.ok) throw new ApiError(j.error || (r.status >= 500 || r.status === 404 ? `${UNREACHABLE} (HTTP ${r.status})` : `${fallback} (HTTP ${r.status}).`), r.status);
   return j;
 }
 
 export function netMessage(e) {
   return e && (e.name === 'TypeError' || e.message === 'Failed to fetch')
-    ? 'Could not reach the analysis server. Is the backend running?' : (e && e.message) || String(e);
+    ? UNREACHABLE : (e && e.message) || String(e);
 }
 
 let downloadMode = 'off';
