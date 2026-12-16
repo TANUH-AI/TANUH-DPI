@@ -1,4 +1,4 @@
-"""Child Malnutrition screening API (research prototype, CPU only).
+"""Child Malnutrition screening API (prototype, CPU only).
 
 Run locally:   cd malnutrition && python server.py 8000
 In a container:                      uvicorn server:app --host 0.0.0.0 --port 8080 --no-access-log
@@ -474,8 +474,8 @@ def _report_docx_bytes(r) -> bytes:
     from docx import Document
     p = r["prediction"]
     d = Document()
-    d.add_heading("Child malnutrition screening: research report", 1)
-    d.add_paragraph("Research prototype. Not a diagnostic device. A flag means 'refer for assessment by a qualified clinician'.")
+    d.add_heading("Child malnutrition screening report", 1)
+    d.add_paragraph("Prototype. Not a diagnostic device. A flag means 'refer for assessment by a qualified clinician'.")
     d.add_heading("Result", 2)
     t = d.add_table(rows=0, cols=2)
     t.style = "Light Grid Accent 1"

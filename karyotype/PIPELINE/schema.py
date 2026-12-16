@@ -67,7 +67,7 @@ CLASSES = [str(i) for i in range(1, 23)] + ["X", "Y"]
 AUTOSOMES = CLASSES[:22]
 STAGES = ("detection", "segmentation", "classification", "morphology", "pairing", "karyogram", "abnormality")
 MORPH_CLASSES = ("metacentric", "submetacentric", "subtelocentric", "acrocentric", "uncertain")
-DISCLAIMER = ("Research prototype. Not a validated diagnostic device. All findings are candidates generated "
+DISCLAIMER = ("Prototype. Not a validated diagnostic device. All findings are candidates generated "
               "automatically and require review by a qualified cytogeneticist.")
 
 

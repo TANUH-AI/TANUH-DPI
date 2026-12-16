@@ -1,5 +1,7 @@
 <style>
-    .balasuraksha-frame { display: block; width: 100%; height: calc(100vh - 80px); min-height: 850px; border: 0; border-radius: 12px; background: #fff; }
+    /* The Balsuraksha web app (malnutrition/ui) is drawn into this element, inside a shadow root: see mountReactApp() in assets/js/main.js */
+    #balasuraksha-host { display: block; min-height: 480px; }
+    .react-app-note { display: block; padding: 40px 0; text-align: center; color: var(--text-500); }
 </style>
-<!-- The Balasuraksha web app (malnutrition/ui) is built into /balasuraksha/ by frontend/Dockerfile and calls the API at /malnutrition/. -->
-<iframe class="balasuraksha-frame" src="/balasuraksha/index.html" title="Balasuraksha: AI-assisted child malnutrition screening"></iframe>
+<div id="balasuraksha-host"></div>
+<div id="balasuraksha-host-note" class="react-app-note">Loading Balsuraksha…</div>

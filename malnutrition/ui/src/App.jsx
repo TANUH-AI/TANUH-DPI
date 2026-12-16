@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { getStatus, netMessage } from './api.js';
-import { EMBEDDED } from './config.js';
+import { HostContext } from './host.js';
 import { MODE_LABEL, STAGES, STAGE_LABEL } from './constants.js';
 import Icon from './components/Icons.jsx';
 import Analyze from './pages/Analyze.jsx';
@@ -20,11 +20,17 @@ function useStatus() {
   return { s, err, refresh };
 }
 
-export default function App() {
-  const [route, setRoute] = useState(readRoute);
+// embedded: shown inside the platform page (no footer, route kept in state, so the page's own address and hash stay untouched).
+// Otherwise the app is a page of its own and the route is the URL hash.
+export default function App({ embedded = false, host = null, ctl = null }) {
+  const [route, setRoute] = useState(() => (embedded ? ((ctl && ROUTES.includes(ctl.initial) && ctl.initial) || 'home') : readRoute()));
   const { s, err, refresh } = useStatus();
-  useEffect(() => { const f = () => setRoute(readRoute()); window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
-  const go = r => { window.location.hash = '/' + r; window.scrollTo(0, 0); };
+  useEffect(() => {
+    if (embedded) return undefined;
+    const f = () => setRoute(readRoute()); window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f);
+  }, [embedded]);
+  const go = r => { if (embedded) setRoute(r); else window.location.hash = '/' + r; window.scrollTo(0, 0); };
+  useEffect(() => { if (ctl) { ctl.go = r => { if (ROUTES.includes(r)) go(r); }; } });
 
   const st = (s && s.stages) || {}, info = (s && s.pipeline) || {};
   const vals = Object.values(st);
@@ -40,7 +46,7 @@ export default function App() {
   const isService = ['analyze', 'guide', 'api'].includes(route);
 
   return (
-    <>
+    <HostContext.Provider value={host}>
       <main className="wrap page">
         {route !== 'home' && (
           <div className="backbar">
@@ -49,7 +55,7 @@ export default function App() {
         )}
         {isService && (
           <div className="svc-tabs" role="tablist">
-            <button role="tab" className={`tab ${route === 'analyze' ? 'on' : ''}`} onClick={() => go('analyze')}><Icon name="child" size={16} />Balasuraksha</button>
+            <button role="tab" className={`tab ${route === 'analyze' ? 'on' : ''}`} onClick={() => go('analyze')}><Icon name="child" size={16} />Balsuraksha</button>
             <button role="tab" className={`tab ${route === 'guide' ? 'on' : ''}`} onClick={() => go('guide')}><Icon name="book" size={16} />User Guide</button>
             <button role="tab" className={`tab ${route === 'api' ? 'on' : ''}`} onClick={() => go('api')}><Icon name="code" size={16} />API Access</button>
             <span className={`pill ${cls}`} title={pillTip}>{pill}</span>
@@ -72,16 +78,16 @@ export default function App() {
         {route === 'about' && <About go={go} />}
       </main>
 
-      {!EMBEDDED && <footer className="site-footer"><div className="fin">
+      {!embedded && <footer className="site-footer"><div className="fin">
         <div><img src="tanuh_logo.png" alt="TANUH" />
-          <p>Balasuraksha is an AI-assisted child malnutrition screening research prototype built for the TANUH Digital Public Infrastructure. Not a diagnostic device: every result is a screening flag that needs review by a qualified clinician.</p></div>
-        <div><h4>Services</h4><ul><li><a href="#/analyze" onClick={e => { e.preventDefault(); go('analyze'); }}>Balasuraksha</a></li>
+          <p>Balsuraksha is an AI-assisted child malnutrition screening prototype built for the TANUH Digital Public Infrastructure. Not a diagnostic device: every result is a screening flag that needs review by a qualified clinician.</p></div>
+        <div><h4>Services</h4><ul><li><a href="#/analyze" onClick={e => { e.preventDefault(); go('analyze'); }}>Balsuraksha</a></li>
           <li><a href="#/api" onClick={e => { e.preventDefault(); go('api'); }}>API Access</a></li></ul></div>
         <div><h4>Resources</h4><ul><li><a href="#/guide" onClick={e => { e.preventDefault(); go('guide'); }}>User Guide</a></li>
           <li><a href="#/models" onClick={e => { e.preventDefault(); go('models'); }}>Model Cards</a></li></ul></div>
-        <div><h4>Organisation</h4><ul><li><a href="#/about" onClick={e => { e.preventDefault(); go('about'); }}>About Balasuraksha</a></li></ul></div>
-        <div className="legal">Research prototype. Images are processed in server memory only.</div>
+        <div><h4>Organisation</h4><ul><li><a href="#/about" onClick={e => { e.preventDefault(); go('about'); }}>About Balsuraksha</a></li></ul></div>
+        <div className="legal">Prototype. Images are processed in server memory only.</div>
       </div></footer>}
-    </>
+    </HostContext.Provider>
   );
 }

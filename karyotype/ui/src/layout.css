@@ -1,9 +1,9 @@
 /* TANUH DPI portal look: no top header (inner pages get a Back to Home button), centred 900 px content, footer. Loaded after style.css. */
-:root{--pink:#db2777;--pink-l:#fce7f3;--green-l:#dcfce7;--green:#16a34a;--purple:#7c3aed;--purple-l:#ede9fe;--orange:#f59e0b;--orange-l:#fef3c7;
-  --teal-g:#e8f4f4;--ico:#2f7f86}
-@media (prefers-color-scheme:dark){:root{--pink-l:#3b1530;--green-l:#12321f;--purple-l:#241b45;--orange-l:#3a2a10;--teal-g:#16303a}}
+:host{--pink:#db2777;--pink-l:#fce7f3;--green-l:#dcfce7;--green:#16a34a;--purple:#7c3aed;--purple-l:#ede9fe;--orange:#f59e0b;--orange-l:#fef3c7;
+  --teal-g:#e8f4f4;--ico:#14868C}
+
 .ico{flex:none;vertical-align:-3px}
-body{font-size:15px}
+:host{display:block;font-size:15px}
 
 /* back to home (every page except home) */
 .backbar{margin-top:24px}
@@ -12,14 +12,14 @@ body{font-size:15px}
 .backbar+.svc-tabs{margin-top:14px}
 
 /* page container */
-main.wrap.page{max-width:900px;padding:0;width:100%}
+main.wrap.page{max-width:1000px;padding:0;width:100%}
 .pg-top{padding-top:8px}
 h1{font-size:34px;letter-spacing:-.01em}
 h2.sec{font-size:22px;margin:44px 0 16px}
 
 /* hero */
 .hero{grid-template-columns:1fr 310px;gap:32px;padding:50px 0 14px;align-items:start}
-.tag{background:var(--pink-l);color:var(--pink);letter-spacing:.1em;border-radius:99px;padding:6px 12px}
+.tag{background:var(--teal-l);color:var(--teal);letter-spacing:.1em;border-radius:99px;padding:6px 12px}
 .hero h1{font-size:36px;margin:16px 0 14px}
 .hero p{font-size:16px;line-height:1.7}
 .btns{flex-wrap:nowrap}.btns .btn{padding:11px 14px;font-size:13.5px;white-space:nowrap}
@@ -72,7 +72,7 @@ h2.sec{font-size:22px;margin:44px 0 16px}
 .nbox>div{display:flex;gap:10px;align-items:flex-start}.nbox .ico{margin-top:3px;color:var(--teal)}
 /* disclosures: 4th line of the same box, in orange */
 .nbox .drow,.nbox .drow .ico{color:#c2410c}
-@media (prefers-color-scheme:dark){.nbox .drow,.nbox .drow .ico{color:#fb923c}}
+
 .drow .ditem{white-space:nowrap}.drow .dsep{font-weight:700}
 .upload-row{display:flex;align-items:center;gap:24px}
 .upload-row .drop{flex:0 0 445px;max-width:100%;padding:36px 20px;background:var(--card);border:1px dashed #94a3b8;border-radius:12px}
@@ -152,16 +152,16 @@ ul.mcp-lim{margin:0;padding-left:18px;font-size:14px;line-height:1.55}ul.mcp-lim
 .sp{height:6px}
 
 /* keep the one-screen review layout wide and tidy */
-body.ws .site-footer{display:none}
-body.ws main.wrap.page{max-width:1760px;padding:0 20px}
-body.ws .backbar{margin-top:8px}body.ws .back-home{padding:4px 10px 4px 8px;font-size:12.5px}
-body.ws .backbar+.svc-tabs{margin-top:6px}
-body.ws .svc-tabs{margin-top:8px;padding:4px 8px}
-body.ws .svc-h,body.ws .svc-sub{display:none}
+:host(.ws) .site-footer{display:none}
+:host(.ws) main.wrap.page{max-width:1760px;padding:0 20px}
+:host(.ws) .backbar{margin-top:8px}:host(.ws) .back-home{padding:4px 10px 4px 8px;font-size:12.5px}
+:host(.ws) .backbar+.svc-tabs{margin-top:6px}
+:host(.ws) .svc-tabs{margin-top:8px;padding:4px 8px}
+:host(.ws) .svc-h,:host(.ws) .svc-sub{display:none}
 /* next to the results the box keeps only its Disclosures line, as one slim strip */
-body.ws .nbox{flex:none;margin:8px 0 0;padding:4px 12px;font-size:12px;line-height:1.5}
-body.ws .nbox>div:not(.drow){display:none}
-body.ws .nbox .ico{margin-top:2px}
+:host(.ws) .nbox{flex:none;margin:8px 0 0;padding:4px 12px;font-size:12px;line-height:1.5}
+:host(.ws) .nbox>div:not(.drow){display:none}
+:host(.ws) .nbox .ico{margin-top:2px}
 
 @media (max-width:900px){.btns{flex-wrap:wrap}.hero{grid-template-columns:1fr}.caps{grid-template-columns:1fr 1fr}.steps,.lims{grid-template-columns:1fr}
   .site-footer .fin{grid-template-columns:1fr 1fr}main.wrap.page{padding:0 16px}.upload-row{flex-direction:column;align-items:stretch}.upload-row .drop{flex-basis:auto}.help{flex-direction:column;align-items:flex-start}}

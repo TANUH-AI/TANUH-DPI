@@ -1,7 +1,7 @@
 """Word (.docx) report, standard library + Pillow only: a .docx is a zip of WordprocessingML parts, written here by
 hand so the backend needs no extra package. Same content as pdf.py (disclosures, candidate result and findings,
 review suggestions, pipeline stages, QC, flags, the four images, chromosome table, putative pairs, corrections,
-limitations). Every page footer carries the research-prototype disclaimer and the page number."""
+limitations). Every page footer carries the prototype disclaimer and the page number."""
 import datetime
 import io
 import zipfile
@@ -12,7 +12,7 @@ from PIL import Image
 from ..schema import DISCLAIMER
 
 TITLE = "Karyotyping report and findings"
-DISCLOSURES = ("AI generated", "Research use only", "Not an approved tool", "Should not be used for clinical judgement")
+DISCLOSURES = ("AI generated", "Not an approved tool", "Should not be used for clinical judgement")
 TEAL, INK, MUT, AMBER, ORANGE, LINE, HEAD_BG = "2F7F86", "111827", "64748B", "B45309", "C2410C", "D5DCE3", "E3F1F1"
 MODE_TEXT = {"trained": "trained model", "pretrained": "pretrained model (not fine-tuned)",
              "heuristic": "image-processing heuristic", "demo": "DEMO fallback (not a trained model)",
@@ -182,7 +182,7 @@ _ROOT_RELS = (
     'core-properties" Target="docProps/core.xml"/>'
     f'<Relationship Id="rId3" Type="{REL}/extended-properties" Target="docProps/app.xml"/></Relationships>')
 _APP = (f'{XML_HEAD}<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">'
-        '<Application>KaryoAI (research prototype)</Application></Properties>')
+        '<Application>KaryoAI (prototype)</Application></Properties>')
 
 
 def _style(sid, name, size, color, before, after, outline=None, bold=True):
@@ -212,7 +212,7 @@ def _core():
             'xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
             'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" '
             'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
-            f'<dc:title>{_t(TITLE)}</dc:title><dc:creator>KaryoAI (research prototype)</dc:creator>'
+            f'<dc:title>{_t(TITLE)}</dc:title><dc:creator>KaryoAI (prototype)</dc:creator>'
             f'<dcterms:created xsi:type="dcterms:W3CDTF">{now}</dcterms:created>'
             f'<dcterms:modified xsi:type="dcterms:W3CDTF">{now}</dcterms:modified></cp:coreProperties>')
 

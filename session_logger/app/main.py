@@ -692,7 +692,7 @@ def karyotype_stats(db: Session = Depends(get_db)):
 
 
 @app.get("/logs/malnutrition-stats", tags=["Analytics"],
-         summary="Balasuraksha usage stats")
+         summary="Balsuraksha usage stats")
 def malnutrition_stats(db: Session = Depends(get_db)):
     """Return the number of child malnutrition screenings from the database."""
     screenings_analyzed = (

@@ -1,5 +1,5 @@
 """Service tests. No Redis, bucket or model files are needed: Redis is faked, files go to a temporary folder and the
-pipeline runs in its classical (network free) mode on a drawn, synthetic metaphase. No real cell images.
+pipeline runs in its classical (network free) mode on a drawn test metaphase. No real cell images.
 
     python -m unittest karyotype.tests.test_service -v          (from the repository root)
 """

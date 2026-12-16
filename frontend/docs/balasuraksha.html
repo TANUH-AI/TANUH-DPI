@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Balasuraksha Documentation | TANUH DPI</title>
+    <title>Balsuraksha Documentation | TANUH DPI</title>
     <link rel="icon" type="image/png" href="../assets/tanuh.png">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -26,12 +26,12 @@
 
         <main class="docs-main">
             <div class="docs-content-inner">
-                <h1 style="margin-top:0.25rem;">Balasuraksha Documentation</h1>
-                <p style="font-size:1.1rem; color:var(--text-500); margin-bottom:2rem;">AI-assisted child malnutrition screening from photos. A research prototype, not a diagnostic device.</p>
+                <h1 style="margin-top:0.25rem;">Balsuraksha Documentation</h1>
+                <p style="font-size:1.1rem; color:var(--text-500); margin-bottom:2rem;">AI-assisted child malnutrition screening from photos. A prototype, not a diagnostic device.</p>
 
                 <h1>1. Overview</h1>
-                <p>Balasuraksha takes one to four photos of a child (front, right, left, back) and, optionally, 13 clinical measurements, and gives a <strong>screening result</strong>: Healthy, Underweight, Stunted, or Stunted and Underweight, with a probability for each class, a per-view consistency check and flags for review. A clinician reviews every result.</p>
-                <p><strong>AI generated. Research use only. Not an approved tool. It should not be used for clinical judgement.</strong></p>
+                <p>Balsuraksha takes one to four photos of a child (front, right, left, back) and, optionally, 13 clinical measurements, and gives a <strong>screening result</strong>: Healthy, Underweight, Stunted, or Stunted and Underweight, with a probability for each class, a per-view consistency check and flags for review. A clinician reviews every result.</p>
+                <p><strong>AI generated. Not an approved tool. It should not be used for clinical judgement.</strong></p>
 
                 <h1>2. Model</h1>
                 <ol>
@@ -44,14 +44,14 @@
 
                 <h1>3. Usage</h1>
                 <ol>
-                    <li>Sign in and open <strong>Balasuraksha</strong> from the Services menu</li>
+                    <li>Sign in and open <strong>Balsuraksha</strong> from the Services menu</li>
                     <li>Add one to four photos (JPG, PNG, BMP or WebP, up to 25 MB each) and, if available, tick <strong>Provide clinical measurements</strong></li>
                     <li>Press <strong>Analyze</strong>, then review the findings, the views and the QC notes</li>
                     <li>Download the Word report or the JSON result, or start a new analysis</li>
                 </ol>
 
                 <h1>4. API</h1>
-                <p>Base path <code>/malnutrition/api/v1</code>. Sign-in is not switched on yet: it will follow the platform's authentication model. Until then, upload synthetic or fully de-identified test images only, and the service accepts a limited number of analyses at a time (HTTP 429 when busy), photos up to 25 MB and 50 megapixels (HTTP 413), and only JPEG, PNG, BMP and WebP.</p>
+                <p>Base path <code>/malnutrition/api/v1</code>. Sign-in is not switched on yet: it will follow the platform's authentication model. Until then, upload fully de-identified test images only, and the service accepts a limited number of analyses at a time (HTTP 429 when busy), photos up to 25 MB and 50 megapixels (HTTP 413), and only JPEG, PNG, BMP and WebP.</p>
                 <ul>
                     <li><code>POST /malnutrition/api/v1/analyze</code> (multipart fields <code>front</code>, <code>right</code>, <code>left</code>, <code>back</code>, optional <code>clinical</code> as JSON) returns the result and a <code>session_id</code></li>
                     <li><code>GET /malnutrition/api/v1/sessions/{session_id}/result.json</code>: the result without photos or clinical values</li>

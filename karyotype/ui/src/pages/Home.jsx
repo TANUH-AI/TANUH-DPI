@@ -18,7 +18,7 @@ export default function Home({ go }) {
     <>
       <section className="hero">
         <div>
-          <span className="tag">Research prototype</span>
+          <span className="tag">Prototype</span>
           <h1>KaryoAI</h1>
           <p>Upload a metaphase spread image and get a detected, classified and paired karyotype with candidate abnormalities. Every step can be reviewed and corrected before you download the report. Runs on CPU.</p>
           <div className="btns">

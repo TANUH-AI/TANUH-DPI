@@ -18,8 +18,8 @@ export default function Home({ go }) {
     <>
       <section className="hero">
         <div>
-          <span className="tag">Research prototype</span>
-          <h1>Balasuraksha</h1>
+          <span className="tag">Prototype</span>
+          <h1>Balsuraksha</h1>
           <p className="hero-sub">Child Malnutrition Screening</p>
           <p>Upload multi-view photos of a child and get an AI screening result with class probabilities, a per-view consistency check and clear flags. Every result is a candidate for clinical review. Runs on CPU, processed in memory.</p>
           <div className="btns">

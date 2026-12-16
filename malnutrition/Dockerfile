@@ -1,4 +1,4 @@
-# Balasuraksha child malnutrition screening API, CPU only.
+# Balsuraksha child malnutrition screening API, CPU only.
 # Build context is the repository root (docker-compose.malnutrition.yml: context: ..).
 # Model files are NOT in the image: they are downloaded from MAL_MODELS_URI (a private bucket) into the /models volume
 # at start and hash-checked against models.sha256.

@@ -26,7 +26,7 @@ METHOD_V2 = ("skeleton-centreline + width/stain constriction, class-plausibility
 #   upsample chromosomes shorter than UPSAMPLE_BELOW px are measured on a 2x resampled mask and crop
 LEGACY_OPTS = {"prior": False, "iod": False, "upsample": False}
 # Default = legacy. Measured 2026-11-30 (EVALUATION/morphology/): each option raises coverage but not accuracy.
-#   iod/upsample: on synthetic chromosomes with a known centromere more are measured but more of them are wrong
+#   iod/upsample: on test chromosomes with a known centromere more are measured but more of them are wrong
 #                 (length 45 px: 14/56 wrong vs 7/45 legacy); on real cells the extra pairs agree at chance level.
 #   prior:        pulls both homologues toward the typical index, which hides the CI discordance the structural check
 #                 looks for and inflates the CI-similarity score in pairing (circular), so it must not feed those.

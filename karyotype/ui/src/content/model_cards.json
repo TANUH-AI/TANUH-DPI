@@ -1,9 +1,9 @@
 {
  "notice": {
   "title": "AI notice",
-  "summary": "This tool uses AI models to propose a karyotype from a metaphase image. It finds, outlines, classifies and pairs the chromosomes and lists candidate abnormalities. It is a research prototype: every result is a suggestion for a qualified cytogeneticist to check.",
+  "summary": "This tool uses AI models to propose a karyotype from a metaphase image. It finds, outlines, classifies and pairs the chromosomes and lists candidate abnormalities. It is a prototype: every result is a suggestion for a qualified cytogeneticist to check.",
   "intended": [
-   "Research and method development on G-banded human metaphase spreads.",
+   "Method development on G-banded human metaphase spreads.",
    "Assisting a trained cytogeneticist, who reviews, corrects and signs off every chromosome, pair and finding.",
    "Pointing the reviewer to low-confidence chromosomes and candidate abnormalities first.",
    "Teaching and demonstration with images the team is permitted to use."
@@ -35,7 +35,7 @@
    ],
    [
     "Regulatory status",
-    "This is a research prototype. It is not a medical device and has no regulatory clearance."
+    "This is a prototype. It is not a medical device and has no regulatory clearance."
    ]
   ]
  },
@@ -143,7 +143,7 @@
     ],
     [
      "Licence",
-     "Research use only. Built on Ultralytics YOLOv8 (AGPL-3.0)"
+     "Built on Ultralytics YOLOv8 (AGPL-3.0)"
     ]
    ],
    "use_cases": [
@@ -153,7 +153,7 @@
    ],
    "target_users": [
     "Cytogeneticists reviewing karyotypes.",
-    "Researchers developing karyotyping methods."
+    "Teams developing karyotyping methods."
    ],
    "out_of_scope": [
     "A final chromosome count without human review.",
@@ -294,7 +294,7 @@
     ],
     [
      "Licence",
-     "Research use only. Built on Ultralytics YOLOv8 (AGPL-3.0)"
+     "Built on Ultralytics YOLOv8 (AGPL-3.0)"
     ]
    ],
    "use_cases": [
@@ -303,7 +303,7 @@
    ],
    "target_users": [
     "Cytogeneticists reviewing karyotypes.",
-    "Researchers developing karyotyping methods."
+    "Teams developing karyotyping methods."
    ],
    "out_of_scope": [
     "Separating chromosomes that cross each other.",
@@ -441,7 +441,7 @@
    ],
    "target_users": [
     "The tool itself, as a backup step.",
-    "Researchers preparing training masks."
+    "Teams preparing training masks."
    ],
    "out_of_scope": [
     "Use as expert-quality outlines.",
@@ -574,7 +574,7 @@
     ],
     [
      "Licence",
-     "Research use only. Built on torchvision ConvNeXt (BSD-3)"
+     "Built on torchvision ConvNeXt (BSD-3)"
     ]
    ],
    "use_cases": [
@@ -584,7 +584,7 @@
    ],
    "target_users": [
     "Cytogeneticists reviewing karyotypes.",
-    "Researchers developing karyotyping methods."
+    "Teams developing karyotyping methods."
    ],
    "out_of_scope": [
     "Final labels in a report without review.",
@@ -723,7 +723,7 @@
     ],
     [
      "Licence",
-     "Research use only"
+     "Not an approved tool"
     ]
    ],
    "use_cases": [
@@ -732,7 +732,7 @@
    ],
    "target_users": [
     "Cytogeneticists reading the karyogram.",
-    "Researchers developing karyotyping methods."
+    "Teams developing karyotyping methods."
    ],
    "out_of_scope": [
     "Locating the centromere.",

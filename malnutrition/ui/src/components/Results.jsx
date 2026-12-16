@@ -25,8 +25,8 @@ export default function Results({ R, sid, sel, setSel, expired, toast, onNew }) 
       <section className="card sumbar">
         <div className="stats">{stats.map(([v, l, k]) => <div key={l} className={`stat ${k}`}><b>{v}</b><span>{l}</span></div>)}</div>
         <div className="acts">
-          <button className="btn" disabled={expired} onClick={() => dl('result.json', 'balasuraksha_result.json')} title="Result JSON without the images">Download JSON</button>
-          <button className="btn p" disabled={expired} onClick={() => dl('report.docx', 'balasuraksha_report.docx')} title="Word document (.docx)">Download report (DOCX)</button>
+          <button className="btn" disabled={expired} onClick={() => dl('result.json', 'balsuraksha_result.json')} title="Result JSON without the images">Download JSON</button>
+          <button className="btn p" disabled={expired} onClick={() => dl('report.docx', 'balsuraksha_report.docx')} title="Word document (.docx)">Download report (DOCX)</button>
           <button className="btn" onClick={onNew}>New analysis</button>
         </div>
       </section>

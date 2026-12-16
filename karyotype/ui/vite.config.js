@@ -14,5 +14,14 @@ export default defineConfig({
       '/session-logger': forward(process.env.VITE_LOGGER || 'http://localhost:8002', '/session-logger'),
     },
   },
-  build: { outDir: 'dist', sourcemap: false },
+  // Two entries: index.html (the stand-alone page) and src/embed.jsx, which the platform page imports as assets/embed.js (mount()).
+  build: {
+    outDir: 'dist',
+    sourcemap: false,
+    rollupOptions: {
+      input: { index: 'index.html', embed: 'src/embed.jsx' },
+      preserveEntrySignatures: 'exports-only',
+      output: { entryFileNames: c => (c.name === 'embed' ? 'assets/embed.js' : 'assets/[name]-[hash].js') },
+    },
+  },
 });

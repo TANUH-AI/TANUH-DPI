@@ -1,6 +1,6 @@
 """Security and behaviour tests. Run from the repository root:   python -m pytest malnutrition/tests -q  (needs requirements-dev.txt)
 
-They run the real model on tiny synthetic images (no child photos) and use a fake bucket, so no cloud access is needed.
+They run the real model on tiny test images (no child photos) and use a fake bucket, so no cloud access is needed.
 """
 import io
 import json

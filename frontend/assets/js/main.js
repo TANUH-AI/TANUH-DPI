@@ -231,6 +231,13 @@
             if ((tabName === 'PDF2FHIR' || tabName === 'PDF2NHCX' || tabName === 'ForgeryDetection' || tabName === 'PrivacyFilter' || tabName === 'APIAccess') && window.initApiAccess) {
                 window.initApiAccess();
             }
+            if (REACT_APPS[tabName]) {
+                // The app stays mounted between visits, so say which page to show every time: its home page, like the
+                // other service tabs, or the analysis / API page when the visit comes from a direct-launch link.
+                const launching = sessionStorage.getItem('pendingLaunchService') === tabName;
+                const toApi = sessionStorage.getItem('pendingLaunchSubTab') === REACT_APPS[tabName].apiSubTab;
+                mountReactApp(tabName, launching ? (toApi ? 'api' : 'analyze') : 'home');
+            }
             checkAllServiceBadges();
             if (window.DPI_Auth) DPI_Auth.updateNavAuthState();
 
@@ -245,19 +252,11 @@
                     else if (tabName === 'ForgeryDetection' && window.FG_launchService) FG_launchService();
                     else if (tabName === 'AudioASR' && window.AUDIO_launchService) AUDIO_launchService();
                     else if (tabName === 'HeadCTReportChecker' && window.CT_launchService) CT_launchService();
-                    else if (tabName === 'Karyotype') {
-                        // The KaryoAI web app lives in a frame; open its analysis or API page
-                        const page = sessionStorage.getItem('pendingLaunchSubTab') === 'karyo-api' ? 'api' : 'analyze';
+                    else if (tabName === 'Karyotype' || tabName === 'Balasuraksha') {
+                        // Open the analysis or the API page of the web app mounted in this tab
+                        const api = sessionStorage.getItem('pendingLaunchSubTab') === REACT_APPS[tabName].apiSubTab;
                         sessionStorage.removeItem('pendingLaunchSubTab');
-                        const frame = document.querySelector('#Karyotype .karyo-frame');
-                        if (frame) frame.src = `/karyoai/index.html#/${page}`;
-                    }
-                    else if (tabName === 'Balasuraksha') {
-                        // The Balasuraksha web app lives in a frame; open its analysis or API page
-                        const page = sessionStorage.getItem('pendingLaunchSubTab') === 'balasuraksha-api' ? 'api' : 'analyze';
-                        sessionStorage.removeItem('pendingLaunchSubTab');
-                        const frame = document.querySelector('#Balasuraksha .balasuraksha-frame');
-                        if (frame) frame.src = `/balasuraksha/index.html#/${page}`;
+                        mountReactApp(tabName, api ? 'api' : 'analyze');
                     }
                 }, 300);
             }
@@ -268,6 +267,50 @@
         }
 
         try { mixpanel.track('Page View', { 'page_title': tabName }); } catch (e) { }
+    }
+
+    // ── React service apps (KaryoAI, Balsuraksha) ──────────────────────────────
+    // Built by frontend/Dockerfile into /karyoai/ and /balasuraksha/. Each exports mount(host, opts) from assets/embed.js and
+    // draws itself into the tab, inside a shadow root: no frame, and its styles cannot leak into (or out of) this page.
+    const REACT_APPS = {
+        Karyotype:    { base: '/karyoai/',       host: 'karyoai-host',       apiSubTab: 'karyo-api' },
+        Balasuraksha: { base: '/balasuraksha/',  host: 'balasuraksha-host',  apiSubTab: 'balasuraksha-api', config: 'config.js' },
+    };
+    const REACT_APP_BUILD = '20261216';   // change when the apps are rebuilt, to skip cached copies of embed.js
+
+    function loadClassicScript(src) {
+        return new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = src;
+            s.onload = resolve;
+            s.onerror = () => reject(new Error('could not load ' + src));
+            document.head.appendChild(s);
+        });
+    }
+
+    // Mounts the tab's app once; when `route` is given, opens that page of it ('analyze' or 'api').
+    async function mountReactApp(tabName, route) {
+        const app = REACT_APPS[tabName];
+        const host = document.getElementById(app.host);
+        if (!host) return;
+        if (!app.ready) {
+            app.ready = (async () => {
+                if (app.config) await loadClassicScript(app.base + app.config + '?v=' + REACT_APP_BUILD);
+                const mod = await import(app.base + 'assets/embed.js?v=' + REACT_APP_BUILD);
+                app.api = mod.mount(host, { embedded: true, route: route || null });
+                const note = document.getElementById(app.host + '-note');
+                if (note) note.style.display = 'none';
+            })().catch(err => {
+                console.error(`Could not start the ${tabName} app:`, err);
+                app.ready = null;
+                const note = document.getElementById(app.host + '-note');
+                if (note) { note.style.display = 'block'; note.textContent = 'This service could not be loaded. Please reload the page.'; }
+            });
+            await app.ready;
+            return;
+        }
+        await app.ready;
+        if (route && app.api) app.api.go(route);
     }
 
     async function loadTabContent(tabId) {
@@ -407,7 +450,7 @@
                     console.error(`Failed to load doc tab ${tabId}: ${response.status}`);
                 }
             } else {
-                const response = await fetch(`tabs/${fileName}.html?v=18`);
+                const response = await fetch(`tabs/${fileName}.html?v=20`);
                 if (response.ok) {
                     el.innerHTML = await response.text();
                 } else {

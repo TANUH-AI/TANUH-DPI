@@ -16,5 +16,14 @@ export default defineConfig({
       '/session-logger': { target: logger, changeOrigin: true, rewrite: p => p.slice('/session-logger'.length) },
     },
   },
-  build: { outDir: 'dist', sourcemap: false },
+  // Two entries: index.html (the stand-alone page) and src/embed.jsx, which the platform page imports as assets/embed.js (mount()).
+  build: {
+    outDir: 'dist',
+    sourcemap: false,
+    rollupOptions: {
+      input: { index: 'index.html', embed: 'src/embed.jsx' },
+      preserveEntrySignatures: 'exports-only',
+      output: { entryFileNames: c => (c.name === 'embed' ? 'assets/embed.js' : 'assets/[name]-[hash].js') },
+    },
+  },
 });

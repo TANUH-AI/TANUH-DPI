@@ -3,7 +3,7 @@ import Icon from '../components/Icons.jsx';
 // Content lives in src/data/model_cards.js (facts from the weights, training scripts and methodology document).
 import DATA from '../content/model_cards.js';
 
-const jump = id => e => { e.preventDefault(); const el = document.getElementById('mc-' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+const jump = id => e => { e.preventDefault(); const el = e.currentTarget.getRootNode().getElementById('mc-' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 
 function KV({ rows }) {
   return <table className="mcp-kv"><tbody>{rows.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody></table>;
@@ -53,10 +53,10 @@ export default function ModelCards() {
   return (
     <section className="pane on mcp">
       <h1 className="svc-h"><Icon name="card" size={24} />Model Cards</h1>
-      <p className="svc-sub">The AI model behind Balasuraksha: what it is for, how it was built and what is (and is not) known about its performance. Every number says what it was measured on.</p>
+      <p className="svc-sub">The AI model behind Balsuraksha: what it is for, how it was built and what is (and is not) known about its performance. Every number says what it was measured on.</p>
 
       <section className="mcp-notice" aria-labelledby="mcp-notice-h">
-        <div className="mcp-nhead"><h2 id="mcp-notice-h">{n.title}</h2><span className="mcp-chip warn">Research prototype</span></div>
+        <div className="mcp-nhead"><h2 id="mcp-notice-h">{n.title}</h2><span className="mcp-chip warn">Prototype</span></div>
         <p className="mcp-nsum">{n.summary}</p>
         <div className="mcp-ncols">
           <div><h3 className="ok">Intended use</h3><List items={n.intended} kind="yes" /></div>
@@ -82,7 +82,7 @@ export default function ModelCards() {
         <h2 id="mcp-eth-h">Ethical considerations</h2>
         <Bold rows={n.ethics} />
       </section>
-      <p className="mcp-foot">Research prototype, not a validated diagnostic device, with no regulatory clearance. Results require review by a qualified clinician. Last updated {DATA.updated}.</p>
+      <p className="mcp-foot">Prototype, not a validated diagnostic device, with no regulatory clearance. Results require review by a qualified clinician. Last updated {DATA.updated}.</p>
     </section>
   );
 }

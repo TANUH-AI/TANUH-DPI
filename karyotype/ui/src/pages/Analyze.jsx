@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { HostContext } from '../host.js';
 import { analyze, applyCorrections, netMessage } from '../api.js';
 import Results from '../components/Results.jsx';
 import Upload from '../components/Upload.jsx';
@@ -17,11 +18,12 @@ export default function Analyze({ stageNames, refreshStatus, go }) {
     if (kind !== 'busy') timer.current = setTimeout(() => setToastMsg(null), kind === 'err' ? 9000 : 4500);
   }, []);
 
+  const host = useContext(HostContext);
   useEffect(() => {          // one-screen mode (see style.css, body.ws) while results are shown
-    document.body.classList.toggle('ws', !!R);
-    return () => document.body.classList.remove('ws');
+    (host || document.body).classList.toggle('ws', !!R);
+    return () => (host || document.body).classList.remove('ws');
   }, [R]);
-  useEffect(() => { document.body.classList.toggle('busy', busy && !!R); document.body.classList.toggle('expired', !!expired); }, [busy, R, expired]);
+  useEffect(() => { (host || document.body).classList.toggle('busy', busy && !!R); (host || document.body).classList.toggle('expired', !!expired); }, [busy, R, expired]);
 
   const onAnalyze = async file => {
     setError(''); setBusy(true); setPhase('uploading');
@@ -55,13 +57,13 @@ export default function Analyze({ stageNames, refreshStatus, go }) {
         <div><Icon name="lock" size={15} /><span><b>Privacy:</b> the uploaded file is deleted as soon as it has been analysed. The grayscale image, result and your corrections stay in the platform's temporary storage for about an hour after your last change, so you can review and download, and are then removed.</span></div>
         <div><Icon name="file" size={15} /><span><b>Limit:</b> one metaphase cell per image, <b>JPG / PNG / BMP / TIFF</b>, up to <b>25 MB</b> and <b>50 megapixels</b>.</span></div>
         <div className="drow" role="note" aria-label="Disclosures"><Icon name="alert" size={15} /><span><b>Disclosures:</b>{' '}
-          {['AI generated', 'Research use only', 'Not an approved tool', 'Should not be used for clinical judgement'].map((t, i) =>
+          {['AI generated', 'Not an approved tool', 'Should not be used for clinical judgement', 'Upload only de-identified images, never patient-identifiable ones'].map((t, i) =>
             <React.Fragment key={t}>{i > 0 && <span className="dsep" aria-hidden="true"> · </span>}<span className="ditem">{t}</span></React.Fragment>)}</span></div>
       </div>
       {!R && <Upload onAnalyze={onAnalyze} busy={busy} phase={phase} error={error} setError={setError} stageNames={stageNames} go={go} />}
       {expired && <div className="banner bad">{expired} Corrections and downloads are no longer available for it.</div>}
       {R && <Results R={R} sid={sid} sel={sel} setSel={setSel} correct={correct} expired={!!expired} toast={toast} onNew={newAnalysis} />}
-      <p className="disclaimer">{((R || {}).abnormality || {}).disclaimer || 'Research prototype. Not a validated diagnostic device. All findings are candidates generated automatically and require review by a qualified cytogeneticist.'} Detection, masks, classification, centromere positions and pairing can be wrong.</p>
+      <p className="disclaimer">{((R || {}).abnormality || {}).disclaimer || 'Prototype. Not a validated diagnostic device. All findings are candidates generated automatically and require review by a qualified cytogeneticist.'} Detection, masks, classification, centromere positions and pairing can be wrong.</p>
       {toastMsg && <div className={`toast ${toastMsg.kind || ''}`} role="status" aria-live="polite">{toastMsg.msg}</div>}
     </section>
   );

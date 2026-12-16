@@ -7,7 +7,7 @@ export default function ApiDocs() {
   return (
     <section className="pane on">
       <h1 className="svc-h"><Icon name="code" size={24} />API Access</h1>
-      <p className="svc-sub">Any website or script can send photos to Balasuraksha and get the result back as JSON. If the service is protected, send your key in the <code>X-API-Key</code> header.</p>
+      <p className="svc-sub">Any website or script can send photos to Balsuraksha and get the result back as JSON. If the service is protected, send your key in the <code>X-API-Key</code> header.</p>
 
       <h3>1. Analyse photos</h3>
       <pre className="code">{`curl -X POST "${B}/analyze" \\
@@ -32,8 +32,8 @@ curl -X DELETE ${B}/sessions/<session_id>
 curl ${B}/status        # models, limits, clinical column order
 curl ${B}/health        # liveness`}</pre>
       <p>Errors are JSON <code>{'{"error": "..."}'}</code>: 400 no image or invalid request, 404 unknown or expired session, 413 file over 25 MB or image over 50 megapixels, 415 unsupported image type, 422 not a readable image, 429 the service is busy, 503 models unavailable.</p>
-      <p>Sign-in is not set up yet, so the API is open and limited: upload synthetic or de-identified test images only.</p>
-      <p>Sessions live in server memory only (most recent analyses, expiring after a while). Only one analysis runs at a time on this CPU server. This is a research prototype: every result is a screening flag that needs clinical review, never a diagnosis.</p>
+      <p>Sign-in is not set up yet, so the API is open and limited: upload de-identified test images only.</p>
+      <p>Sessions live in server memory only (most recent analyses, expiring after a while). Only one analysis runs at a time on this CPU server. This is a prototype: every result is a screening flag that needs clinical review, never a diagnosis.</p>
     </section>
   );
 }

@@ -1,14 +1,14 @@
-// Thin client for the Balasuraksha (child malnutrition screening) REST API (/api/v1). The same endpoints are documented on the "API" page.
+// Thin client for the Balsuraksha (child malnutrition screening) REST API (/api/v1). The same endpoints are documented on the "API" page.
 import { API_BASE } from './config.js';
 
-// same origin: the platform's load balancer sends /malnutrition/ to the Balasuraksha service
+// same origin: the platform's load balancer sends /malnutrition/ to the Balsuraksha service
 const url = p => API_BASE + '/api/v1' + p;
 
 export class ApiError extends Error {
   constructor(message, status) { super(message); this.status = status; }
 }
 
-const UNREACHABLE = 'The Balasuraksha analysis server is not reachable right now. Try again later.';
+const UNREACHABLE = 'The Balsuraksha analysis server is not reachable right now. Try again later.';
 
 async function parse(r, fallback) {
   const j = await r.json().catch(() => ({}));
