@@ -82,6 +82,25 @@ def build_verdict(results: List[PageAnalysisResult]) -> Dict[str, Any]:
 
     total_regions = sum(len(r.detected_regions) for r in results)
 
+    # A page whose analysis crashed was not really examined either: the
+    # pipeline substitutes "C10, no regions" so it can still render, which
+    # would otherwise score as a clean PASS. Same principle as above.
+    analysis_errors = [
+        f"page {r.page_number}: {err}"
+        for r in results
+        for err in ((r.notes or {}).get("analysis_errors") or [])
+    ]
+    if analysis_errors:
+        return {
+            "verdict": "REVIEW",
+            "requires_manual_review": True,
+            "total_regions": total_regions,
+            "review_min_regions": REVIEW_MIN_REGIONS,
+            "unlocalized_categories": [],
+            "verdict_reason": "analysis_error",
+            "analysis_errors": analysis_errors,
+        }
+
     # Safety net for page-level categories. Counting regions alone silently
     # clears any category that fires without localising: C8 (fully
     # AI-generated document) is classified per page and has no branch in

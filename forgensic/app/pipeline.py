@@ -2974,18 +2974,30 @@ def run_pipeline(
 
     results: List[PageAnalysisResult] = []
     for page in pages:
+        # Every stage below falls back to "C10, no regions" when it raises, so
+        # the page still renders. Left unrecorded, that fallback is a silent
+        # PASS: a detector that crashes -- e.g. on an OpenCV API change --
+        # clears every document as untouched. Record each failure so
+        # build_verdict can send the document to a human instead.
+        analysis_errors: List[str] = []
+
+        def _failed(stage: str, exc: Exception) -> None:
+            analysis_errors.append(f"{stage}: {type(exc).__name__}: {exc}")
+
         try:
             quality_summary = assess_page_quality(page)
             if quality_summary is None:
                 quality_summary = fallback_quality_summary(page)
-        except Exception:
+        except Exception as exc:
+            _failed("quality", exc)
             quality_summary = fallback_quality_summary(page)
 
         try:
             predicted_categories = detect_tampering_categories_sync(page)
             if predicted_categories is None:
                 predicted_categories = fallback_predicted_categories(page)
-        except Exception:
+        except Exception as exc:
+            _failed("classify", exc)
             predicted_categories = fallback_predicted_categories(page)
 
         predicted_categories = normalize_category_list(predicted_categories) or ["C10"]
@@ -2994,21 +3006,24 @@ def run_pipeline(
             regions = localize_tampered_regions_sync(page, predicted_categories)
             if regions is None:
                 regions = fallback_regions(page, predicted_categories)
-        except Exception:
+        except Exception as exc:
+            _failed("localize", exc)
             regions = fallback_regions(page, predicted_categories)
 
         try:
             regions = postprocess_regions(regions, predicted_categories, page)
             if regions is None:
                 regions = fallback_regions(page, predicted_categories)
-        except Exception:
+        except Exception as exc:
+            _failed("postprocess", exc)
             regions = fallback_regions(page, predicted_categories)
 
         try:
             regions = enrich_region_metadata(regions, predicted_categories, page)
             if regions is None:
                 regions = fallback_regions(page, predicted_categories)
-        except Exception:
+        except Exception as exc:
+            _failed("enrich", exc)
             regions = fallback_regions(page, predicted_categories)
 
         if ACTIVE_TUNING == "npv_focus":
@@ -3018,8 +3033,8 @@ def run_pipeline(
                     predicted_categories,
                     regions,
                 )
-            except Exception:
-                pass
+            except Exception as exc:
+                _failed("npv_focus_filter", exc)
 
         try:
             validation = validate_prediction(page, predicted_categories, regions)
@@ -3040,6 +3055,11 @@ def run_pipeline(
                 result = fallback_build_result(page, predicted_categories, regions, quality_summary, validation)
         except Exception:
             result = fallback_build_result(page, predicted_categories, regions, quality_summary, validation)
+
+        if analysis_errors:
+            if result.notes is None:
+                result.notes = {}
+            result.notes["analysis_errors"] = analysis_errors
 
         results.append(result)
 
