@@ -1,5 +1,5 @@
 """Multi-page PDF report (Pillow only): summary + candidate findings, images, karyogram, chromosome table, pairs,
-QC/limitations. Every page carries the research-prototype disclaimer."""
+QC/limitations. Every page carries the prototype disclaimer."""
 import datetime
 import io
 

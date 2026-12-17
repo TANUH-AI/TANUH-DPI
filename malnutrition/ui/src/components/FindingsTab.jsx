@@ -17,7 +17,7 @@ export default function FindingsTab({ R }) {
         <h3 className="sm">Class probabilities</h3>
         <ProbBars rows={p.probabilities} top={p.class_index} />
         <p className="cap">{note}</p>
-        <p className="disc">Research prototype. Not a validated diagnostic device. A flag means "refer for assessment by a qualified clinician", never a diagnosis. A "not flagged" result does not rule out malnutrition.</p>
+        <p className="disc">Prototype. Not a validated diagnostic device. A flag means "refer for assessment by a qualified clinician", never a diagnosis. A "not flagged" result does not rule out malnutrition.</p>
       </section>
       <div className="flags">{(R.flags || []).map((t, i) => <div key={i} className="flag" role="note">{t}</div>)}</div>
     </>

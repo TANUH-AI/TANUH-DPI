@@ -1,5 +1,7 @@
 <style>
-    .karyo-frame { display: block; width: 100%; height: calc(100vh - 80px); min-height: 850px; border: 0; border-radius: 12px; background: #fff; }
+    /* The KaryoAI web app (karyotype/ui) is drawn into this element, inside a shadow root: see mountReactApp() in assets/js/main.js */
+    #karyoai-host { display: block; min-height: 480px; }
+    .react-app-note { display: block; padding: 40px 0; text-align: center; color: var(--text-500); }
 </style>
-<!-- The KaryoAI web app (karyotype/ui) is built into /karyoai/ by frontend/Dockerfile and calls the API at /karyotype/. -->
-<iframe class="karyo-frame" src="/karyoai/index.html" title="KaryoAI: AI-assisted chromosome karyotyping"></iframe>
+<div id="karyoai-host"></div>
+<div id="karyoai-host-note" class="react-app-note">Loading KaryoAI…</div>

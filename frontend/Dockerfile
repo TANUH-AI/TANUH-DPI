@@ -6,7 +6,7 @@ RUN npm ci --no-audit --no-fund
 COPY karyotype/ui/ ./
 RUN npm run build
 
-# Balasuraksha web app (React), built here and served as static files under /balasuraksha/
+# Balsuraksha web app (React), built here and served as static files under /balasuraksha/
 FROM node:22-alpine AS balasuraksha-ui
 WORKDIR /ui
 COPY malnutrition/ui/package.json malnutrition/ui/package-lock.json ./

@@ -27,7 +27,7 @@ export default function FindingsTab({ R, sel, onPick, correct, ids }) {
           </li>))}</ol>
           : <p className="muted">No count-based candidates. This does not exclude an abnormality: structural changes are not reliably detected.</p>}
         {(ab.notes || []).length > 0 && <ul className="plain notes">{ab.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
-        <p className="disc">{ab.disclaimer || 'Research prototype. Not a validated diagnostic device. All findings are candidates and require review by a qualified cytogeneticist.'}</p>
+        <p className="disc">{ab.disclaimer || 'Prototype. Not a validated diagnostic device. All findings are candidates and require review by a qualified cytogeneticist.'}</p>
       </section>
       {sg.length > 0 && (
         <section className="card">

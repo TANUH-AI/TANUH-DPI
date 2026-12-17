@@ -615,7 +615,7 @@ def build_pdf(name, summary, det_img, cls_img, karyo, rows, modes, flags=()):
         d.rectangle([0, 0, W, 14], fill="#2f7f86")
         d.text((M, 50), title, fill="#111827", font=ft)
         d.text((M, 112), f"File: {name}   |   Generated: {datetime.datetime.now():%Y-%m-%d %H:%M}", fill="#64748b", font=fs)
-        d.text((M, H - 60), "Research prototype. Not a validated diagnostic device; results require review by a qualified cytogeneticist.",
+        d.text((M, H - 60), "Prototype. Not a validated diagnostic device; results require review by a qualified cytogeneticist.",
                fill="#94a3b8", font=_font(16))
         pages.append(p)
         return p, d

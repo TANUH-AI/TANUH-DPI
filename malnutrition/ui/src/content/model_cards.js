@@ -4,8 +4,8 @@ const DATA = {
   updated: '13 December 2026',
   notice: {
     title: 'Please read before using this model',
-    summary: 'This model screens children for malnutrition from multi-view photos and optional clinical measurements. It is a research prototype trained on one public dataset. It has not been validated by clinicians, on other populations or with other cameras, and it carries no regulatory clearance.',
-    intended: ['Research and method development', 'Demonstrating a photo-based screening workflow', 'Generating candidates that a clinician then reviews'],
+    summary: 'This model screens children for malnutrition from multi-view photos and optional clinical measurements. It is a prototype trained on one public dataset. It has not been validated by clinicians, on other populations or with other cameras, and it carries no regulatory clearance.',
+    intended: ['Method development', 'Demonstrating a photo-based screening workflow', 'Generating candidates that a clinician then reviews'],
     not_intended: ['Diagnosing or ruling out malnutrition', 'Deciding treatment, referral or discharge on its own', 'Populations, cameras or poses unlike the training data'],
     review: 'Every result is a screening flag. Confirm with standard anthropometry (weight, height/length, MUAC) and clinical assessment.',
     ethics: [
@@ -28,8 +28,8 @@ const DATA = {
       tagline: 'Predicts Healthy, Underweight, Stunted or Stunted and Underweight from photos and 13 optional measurements.',
       overview: [['Task', 'Four-class classification'], ['Input', '1 to 4 photos (288 × 288) and 13 clinical values (optional; zeros if absent)'], ['Output', 'Probabilities for the four classes'],
         ['Weights', 'best_multiclass_4view_anthrovision.pth, 33 MB, sha256 bdeb637d2887…'], ['Framework', 'PyTorch, timm 0.9.12, CPU inference']],
-      use_cases: ['Research on multimodal malnutrition screening', 'Studying how much the photos add beyond measurements'],
-      target_users: ['ML researchers', 'Study teams reviewing results with a clinician'],
+      use_cases: ['Method development on multimodal malnutrition screening', 'Studying how much the photos add beyond measurements'],
+      target_users: ['ML teams', 'Study teams reviewing results with a clinician'],
       out_of_scope: ['Diagnosis', 'Photo-only deployment (weak)', 'Children outside the training population'],
       architecture: [['Image encoder', 'EfficientNet-B2 → 256-d per view, mean pooled → 128-d'], ['Clinical encoder', '13 inputs → 128 → 128'], ['Fusion', 'Concatenate (256) → 64 → 4 classes']],
       diagram: ['Photos (1–4)', 'EfficientNet-B2, mean pool', 'Fuse with clinical MLP', '4 class probabilities'],

@@ -16,7 +16,7 @@ is accepted and removed, so it works whether or not the load balancer strips it)
   GET    /api/v1/health  /status  /stats  /docs    and /metrics
 
 No state is kept in the process: job records are in Redis and files in Cloud Storage (or a shared folder), so any
-API replica on any VM can serve any request.  Research prototype, not a diagnostic device.
+API replica on any VM can serve any request.  Prototype, not a diagnostic device.
 """
 import logging
 import threading
@@ -85,10 +85,10 @@ app = FastAPI(
     servers=[{"url": "../.."}],                         # relative to .../api/v1/openapi.json: works directly and under /karyotype/
     description=("AI-assisted chromosome karyotyping of one metaphase image: detection, 24-class classification, "
                  "centromere estimates, putative homologue pairs, a karyogram and **candidate** abnormalities.\n\n"
-                 "**AI generated. Research use only. Not an approved tool. Should not be used for clinical "
+                 "**AI generated. Not an approved tool. Should not be used for clinical "
                  "judgement.**\n\nSubmit with `POST /api/v1/jobs`, poll `GET /api/v1/jobs/{job_id}`, then read "
                  "`GET /api/v1/jobs/{job_id}/results`. When sign-in is switched on, send a bearer token as "
-                 "`Authorization: Bearer <token>`. Upload only synthetic or de-identified images."))
+                 "`Authorization: Bearer <token>`. Upload only de-identified images."))
 
 app.add_middleware(RequestIDMiddleware)
 register_standard_error_handlers(app)

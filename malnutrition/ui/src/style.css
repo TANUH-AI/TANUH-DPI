@@ -1,13 +1,12 @@
 /* Development portal. Tokens follow the production portal (PORTAL/static/style.css). */
-:root{--teal:#2f7f86;--teal-d:#256a70;--teal-l:#e3f1f1;--ink:#111827;--mut:#64748b;--line:#e5e9ee;--bg:#fff;--soft:#f6f9fa;
+:host{--teal:#14868C;--teal-d:#0c6468;--teal-l:#d8eeee;--ink:#111827;--mut:#64748b;--line:#e5e9ee;--bg:#fff;--soft:#f6f9fa;
   --card:#fff;--amber:#d97706;--dark:#10172a;--hl:#f59e0b;
   --ok:#15803d;--ok-bg:#dff3e6;--warn:#b45309;--warn-bg:#fdecd0;--bad:#b91c1c;--bad-bg:#fde2e2;--info:#1d4ed8;--info-bg:#e0e9fd;
   --grey:#475569;--grey-bg:#eef1f4;
-  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,"Cascadia Mono",Consolas,monospace}
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,"Cascadia Mono",Consolas,monospace}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;font-family:var(--font);color:var(--ink);background:var(--bg);font-size:15px;line-height:1.5}
+:host{display:block;margin:0;font-family:var(--font);color:var(--ink);background:var(--bg);font-size:15px;line-height:1.5}
 a{color:var(--teal);text-decoration:none}a:hover{text-decoration:underline}
 code,pre{font-family:var(--mono)}
 .muted{color:var(--mut)}
@@ -224,54 +223,54 @@ h3.sm{font-size:13px;margin:16px 0 8px;color:var(--mut);text-transform:uppercase
 .toast{position:fixed;right:18px;bottom:18px;z-index:50;max-width:min(460px,calc(100vw - 32px));padding:10px 14px;border-radius:8px;font-size:13px;
   background:var(--dark);color:#e2e8f0;box-shadow:0 8px 28px rgba(0,0,0,.25);border-left:4px solid var(--teal)}
 .toast.err{border-color:#ef4444}.toast.ok{border-color:#22c55e}
-body.busy #results select,body.busy #results button,body.busy #results input{pointer-events:none;opacity:.6}
-body.busy{cursor:progress}
+:host(.busy) #results select,:host(.busy) #results button,:host(.busy) #results input{pointer-events:none;opacity:.6}
+:host(.busy){cursor:progress}
 .expired #results select,.expired #results input,.expired #results .mini,.expired #results .pform button{pointer-events:none;opacity:.45}
 .disclaimer{font-size:12px;color:var(--mut);border-top:1px solid var(--line);margin:28px 0 0;padding:14px 0 40px}
 
-/* one-screen mode (body.ws is set by app.js while results are shown on the analysis tab):
+/* one-screen mode (:host(.ws) is set by app.js while results are shown on the analysis tab):
    the page itself never scrolls; the left column and the active right-hand panel scroll on their own. */
 @media (min-width:900px) and (min-height:520px){
-  body.ws{height:100vh;overflow:hidden;display:flex;flex-direction:column}
-  body.ws .topbar .bar{padding:6px 20px}
-  body.ws main.wrap{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;padding-bottom:6px}
-  body.ws .wrap{max-width:1760px}
-  body.ws .brand small{display:none}
-  body.ws .tabs{margin-top:8px;padding:4px 6px}
-  body.ws .banner{margin:8px 0 0;padding:6px 12px}
-  body.ws .sumbar{flex-wrap:nowrap;padding:8px 12px;gap:10px}
-  body.ws .stats{flex:1 1 auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2.6fr) minmax(0,1fr) minmax(0,1fr);gap:6px}
-  body.ws .card{padding:12px 14px}
-  body.ws .sumbar{padding:8px 12px}
-  body.ws .stat{padding:4px 9px}
-  body.ws .stat b{font-size:15px}
-  body.ws .stat span{font-size:10.5px;line-height:1.2;display:block}
-  body.ws .stat.wide{grid-column:auto}
-  body.ws .acts{flex:none;flex-wrap:nowrap;gap:6px}
-  body.ws .acts .btn{padding:6px 9px;font-size:12px;white-space:nowrap}
-  body.ws .stat.wide b{font-size:14px}
-  body.ws .tab{padding:6px 12px}
-  body.ws .pill{padding:3px 10px}
-  body.ws #stagebar,body.ws #p-main>.ph,body.ws #p-main>.note,body.ws #upCard{display:none}
-  body.ws #p-main.on{flex:1;min-height:0;display:flex;flex-direction:column}
-  body.ws #results{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:10px}
-  body.ws .workspace{flex:1;min-height:0;margin-top:10px;align-items:stretch}
-  body.ws .ws-left{grid-template-rows:minmax(0,1.25fr) minmax(0,1fr);overflow:hidden;min-height:0}
-  body.ws .ws-left>.card{min-height:0;display:flex;flex-direction:column}
-  body.ws .ws-left .ch{flex:none;margin-bottom:8px}
-  body.ws .ws-left .imgstage{flex:1;min-height:0;container-type:size;padding:4px}
-  body.ws .ws-left .imgbox img{max-height:calc(100cqh - 8px)}
-  body.ws .ws-left .cap{flex:none;font-size:11px;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  body.ws #insp{flex:1;min-height:0;overflow:auto}
-  body.ws .ws-right{display:flex;flex-direction:column;min-height:0}
-  body.ws .wtabs{flex:none;margin-bottom:10px}
-  body.ws .wbody{flex:1;min-height:0;position:relative}
-  body.ws .wpane{position:absolute;inset:0;overflow:auto;padding-right:4px;align-content:start}
-  body.ws .wpane:not(.fill) .tw{max-height:none}
-  body.ws .wpane.fill.on{display:flex;flex-direction:column;overflow:hidden}
-  body.ws .wpane.fill>.card{flex:1;min-height:0;display:flex;flex-direction:column}
-  body.ws .wpane.fill .tw{flex:1;min-height:0;max-height:none}
-  body.ws .disclaimer{margin:6px 0 0;padding:6px 0 0;font-size:11px;line-height:1.35;flex:none}
+  :host(.ws){height:calc(100vh - 100px);overflow:hidden;display:flex;flex-direction:column}
+  :host(.ws) .topbar .bar{padding:6px 20px}
+  :host(.ws) main.wrap{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;padding-bottom:6px}
+  :host(.ws) .wrap{max-width:1760px}
+  :host(.ws) .brand small{display:none}
+  :host(.ws) .tabs{margin-top:8px;padding:4px 6px}
+  :host(.ws) .banner{margin:8px 0 0;padding:6px 12px}
+  :host(.ws) .sumbar{flex-wrap:nowrap;padding:8px 12px;gap:10px}
+  :host(.ws) .stats{flex:1 1 auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2.6fr) minmax(0,1fr) minmax(0,1fr);gap:6px}
+  :host(.ws) .card{padding:12px 14px}
+  :host(.ws) .sumbar{padding:8px 12px}
+  :host(.ws) .stat{padding:4px 9px}
+  :host(.ws) .stat b{font-size:15px}
+  :host(.ws) .stat span{font-size:10.5px;line-height:1.2;display:block}
+  :host(.ws) .stat.wide{grid-column:auto}
+  :host(.ws) .acts{flex:none;flex-wrap:nowrap;gap:6px}
+  :host(.ws) .acts .btn{padding:6px 9px;font-size:12px;white-space:nowrap}
+  :host(.ws) .stat.wide b{font-size:14px}
+  :host(.ws) .tab{padding:6px 12px}
+  :host(.ws) .pill{padding:3px 10px}
+  :host(.ws) #stagebar,:host(.ws) #p-main>.ph,:host(.ws) #p-main>.note,:host(.ws) #upCard{display:none}
+  :host(.ws) #p-main.on{flex:1;min-height:0;display:flex;flex-direction:column}
+  :host(.ws) #results{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:10px}
+  :host(.ws) .workspace{flex:1;min-height:0;margin-top:10px;align-items:stretch}
+  :host(.ws) .ws-left{grid-template-rows:minmax(0,1.25fr) minmax(0,1fr);overflow:hidden;min-height:0}
+  :host(.ws) .ws-left>.card{min-height:0;display:flex;flex-direction:column}
+  :host(.ws) .ws-left .ch{flex:none;margin-bottom:8px}
+  :host(.ws) .ws-left .imgstage{flex:1;min-height:0;container-type:size;padding:4px}
+  :host(.ws) .ws-left .imgbox img{max-height:calc(100cqh - 8px)}
+  :host(.ws) .ws-left .cap{flex:none;font-size:11px;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  :host(.ws) #insp{flex:1;min-height:0;overflow:auto}
+  :host(.ws) .ws-right{display:flex;flex-direction:column;min-height:0}
+  :host(.ws) .wtabs{flex:none;margin-bottom:10px}
+  :host(.ws) .wbody{flex:1;min-height:0;position:relative}
+  :host(.ws) .wpane{position:absolute;inset:0;overflow:auto;padding-right:4px;align-content:start}
+  :host(.ws) .wpane:not(.fill) .tw{max-height:none}
+  :host(.ws) .wpane.fill.on{display:flex;flex-direction:column;overflow:hidden}
+  :host(.ws) .wpane.fill>.card{flex:1;min-height:0;display:flex;flex-direction:column}
+  :host(.ws) .wpane.fill .tw{flex:1;min-height:0;max-height:none}
+  :host(.ws) .disclaimer{margin:6px 0 0;padding:6px 0 0;font-size:11px;line-height:1.35;flex:none}
 }
 @media (max-width:899px),(max-height:519px){.workspace{grid-template-columns:1fr}.imgbox img{max-height:none}
   .wpane.fill .tw{max-height:70vh}.wtabs{position:sticky;top:0;z-index:5;background:var(--bg)}}
@@ -283,5 +282,5 @@ body.busy{cursor:progress}
 @media (max-width:420px){.stats{grid-template-columns:1fr 1fr}.sumbar .acts .btn{flex:1 1 auto}}
 @media (prefers-reduced-motion:reduce){.spin,.proc .stg span{animation:none}}
 
-/* React mounts inside #root: keep the one-screen flex chain (body.ws > #root > main) intact */
-body.ws #root{flex:1;min-height:0;display:flex;flex-direction:column}
+/* React mounts inside #root: keep the one-screen flex chain (:host(.ws) > #root > main) intact */
+:host(.ws) #root{flex:1;min-height:0;display:flex;flex-direction:column}

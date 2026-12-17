@@ -1,4 +1,4 @@
-# Balasuraksha (child malnutrition screening) on its own VM: one API container (port 8080). Not part of the platform's
+# Balsuraksha (child malnutrition screening) on its own VM: one API container (port 8080). Not part of the platform's
 # docker-compose.yml / docker-compose.prod.yml, which run on every platform VM.
 #
 #   cd malnutrition && cp .env.example .env     # non-secret values only

@@ -4,7 +4,7 @@ AI-assisted karyotyping of one metaphase image: chromosome detection, instance m
 centromere and length estimates, putative homologue pairs, karyogram, **candidate** abnormalities, manual review and a
 Word / PDF report.
 
-**Research prototype. AI generated. Not an approved tool. It must not be used for clinical judgement.**
+**Prototype. AI generated. Not an approved tool. It must not be used for clinical judgement.**
 
 ## Pieces
 
@@ -16,7 +16,7 @@ Word / PDF report.
 | `weights.py`, `models.sha256` | model files: list, hashes, download |
 | `docker-compose.karyotype.yml`, `.env.example` | the service on its own VM: API, worker, Redis |
 | `ui/` | React web app, built into the frontend image under `/karyoai/` and shown in the KaryoAI tab |
-| `tests/` | service tests (drawn synthetic images only) |
+| `tests/` | service tests (drawn test images only) |
 
 ```
 browser (platform page, /karyoai/) -> load balancer /karyotype/ -> Karyotype VM :8080 -> API -> Redis job record
@@ -49,12 +49,12 @@ it works whether or not the load balancer strips it). Interactive reference: `/k
 `{name}`: `result.json`, `report.docx`, `report.pdf`, `karyogram.png`. Signed URLs carry a neutral file name (job id
 only), never the uploaded file name. With sign-in on (`KARYOTYPE_AUTH_ENABLED=true`) every job route needs a bearer
 token and a job can only be read by the user who created it. Sign-in stays off until the platform's authentication
-model is agreed; use synthetic test images only until then.
+model is agreed; use test images only until then.
 
 Until then the API is open to anyone who can reach it, so it is limited: at most `KARYOTYPE_MAX_QUEUED` jobs queued or
 processing at once (more get 429), images up to `KARYOTYPE_MAX_MEGAPIXELS` megapixels (checked from the file header
 before any pixel is decoded; larger ones get 413), files up to `KARYOTYPE_MAX_UPLOAD_MB`, plus the platform's
-per-client rate limit. The web app asks for synthetic or de-identified images only. It requests no token from the
+per-client rate limit. The web app asks for de-identified images only. It requests no token from the
 platform; sign-in will come with its own change once it is designed.
 
 ## Configuration (`.env`, non-secret values; secrets by Secret Manager name)

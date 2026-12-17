@@ -4,7 +4,7 @@ Weights live in karyotype/MODELS/ (paths in DEFAULT_REGISTRY are relative to kar
 overrides them; KARYO_ROOT overrides that base folder. Promoting a new checkpoint = editing the registry after it
 passed the replacement gate.
 
-_portal_core.py is a verbatim copy of the research repo's PORTAL/pipeline.py (image loader, error classes, model slot
+_portal_core.py is a verbatim copy of the main repo's PORTAL/pipeline.py (image loader, error classes, model slot
 and the exact crop recipe the classifier was trained with), so this folder does not need the rest of the repository.
 """
 import hashlib

@@ -1,9 +1,9 @@
 import React from 'react';
 import Icon from '../components/Icons.jsx';
-// Generated from the model cards and evaluation reports of the KaryoAI research project. Do not edit by hand.
+// Generated from the model cards and evaluation reports of the KaryoAI project. Do not edit by hand.
 import DATA from '../content/model_cards.json';
 
-const jump = id => e => { e.preventDefault(); const el = document.getElementById('mc-' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+const jump = id => e => { e.preventDefault(); const el = e.currentTarget.getRootNode().getElementById('mc-' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 
 function KV({ rows }) {
   return <table className="mcp-kv"><tbody>{rows.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody></table>;
@@ -56,7 +56,7 @@ export default function ModelCards() {
       <p className="svc-sub">The AI models inside KaryoAI: what each one is for, how it was built and how it did on test images it never saw in training. Every number says what it was compared with.</p>
 
       <section className="mcp-notice" aria-labelledby="mcp-notice-h">
-        <div className="mcp-nhead"><h2 id="mcp-notice-h">{n.title}</h2><span className="mcp-chip warn">Research prototype</span></div>
+        <div className="mcp-nhead"><h2 id="mcp-notice-h">{n.title}</h2><span className="mcp-chip warn">Prototype</span></div>
         <p className="mcp-nsum">{n.summary}</p>
         <div className="mcp-ncols">
           <div><h3 className="ok">Intended use</h3><List items={n.intended} kind="yes" /></div>
@@ -82,7 +82,7 @@ export default function ModelCards() {
         <h2 id="mcp-eth-h">Ethical considerations</h2>
         <Bold rows={n.ethics} />
       </section>
-      <p className="mcp-foot">Research prototype, not a validated diagnostic device, with no regulatory clearance. Automatic results require expert review by a qualified cytogeneticist. Last updated {DATA.updated}.</p>
+      <p className="mcp-foot">Prototype, not a validated diagnostic device, with no regulatory clearance. Automatic results require expert review by a qualified cytogeneticist. Last updated {DATA.updated}.</p>
     </section>
   );
 }

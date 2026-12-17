@@ -11,7 +11,6 @@ export default function ApiDocs() {
 
       <h3>1. Access</h3>
       <p>Sign-in for KaryoAI is not set up yet, so developer tokens are not issued for this service. Once sign-in is switched on, every job request will need <code>Authorization: Bearer &lt;token&gt;</code>; the examples below already send it. Until then the service accepts a limited number of jobs at a time.</p>
-      <div className="banner warn"><b>Research prototype.</b> Upload only synthetic or de-identified images. Do not upload patient-identifiable images.</div>
 
       <h3>2. Submit an image and poll the job</h3>
       <pre className="code">{`curl -X POST "${B}/jobs" -H "Authorization: Bearer $TOKEN" -F "file=@sample.jpg"
@@ -52,7 +51,7 @@ curl -X DELETE -H "Authorization: Bearer $TOKEN" ${B}/jobs/<job_id>
 curl ${B}/status        # models and limits
 curl ${B}/health        # liveness`}</pre>
       <p>Errors are JSON <code>{'{"detail": "...", "code": "...", "request_id": "..."}'}</code>: 400 empty upload or invalid correction, 401 missing or expired token, 404 unknown or expired job, 413 file over 25 MB or image over 50 megapixels, 415 / 422 not a readable image or no chromosomes found, 429 too many requests or the analysis queue is full, 503 models or queue unavailable.</p>
-      <p>A job and its files are removed about an hour after the last change; you can delete them earlier. With sign-in on, only the token's owner can read a job. The service is a research prototype: every finding is a candidate that needs expert review, never a diagnosis.</p>
+      <p>A job and its files are removed about an hour after the last change; you can delete them earlier. With sign-in on, only the token's owner can read a job. The service is a prototype: every finding is a candidate that needs expert review, never a diagnosis.</p>
     </section>
   );
 }

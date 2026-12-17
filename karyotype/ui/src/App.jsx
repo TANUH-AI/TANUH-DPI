@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { getStatus, netMessage } from './api.js';
-import { API_BASE, EMBEDDED, LOGO } from './config.js';
+import { API_BASE, LOGO } from './config.js';
+import { HostContext } from './host.js';
 import { MODE_LABEL, STAGES, STAGE_LABEL } from './constants.js';
 import Icon from './components/Icons.jsx';
 import Analyze from './pages/Analyze.jsx';
@@ -20,11 +21,17 @@ function useStatus() {
   return { s, err, refresh };
 }
 
-export default function App() {
-  const [route, setRoute] = useState(readRoute);
+// embedded: shown inside the platform page (no footer, route kept in state, so the page's own address and hash stay untouched).
+// Otherwise the app is a page of its own and the route is the URL hash.
+export default function App({ embedded = false, host = null, ctl = null }) {
+  const [route, setRoute] = useState(() => (embedded ? ((ctl && ROUTES.includes(ctl.initial) && ctl.initial) || 'home') : readRoute()));
   const { s, err, refresh } = useStatus();
-  useEffect(() => { const f = () => setRoute(readRoute()); window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
-  const go = r => { window.location.hash = '/' + r; window.scrollTo(0, 0); };
+  useEffect(() => {
+    if (embedded) return undefined;
+    const f = () => setRoute(readRoute()); window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f);
+  }, [embedded]);
+  const go = r => { if (embedded) setRoute(r); else window.location.hash = '/' + r; window.scrollTo(0, 0); };
+  useEffect(() => { if (ctl) { ctl.go = r => { if (ROUTES.includes(r)) go(r); }; } });
 
   const st = (s && s.stages) || {}, info = (s && s.pipeline) || {};
   const vals = Object.values(st);
@@ -40,7 +47,7 @@ export default function App() {
   const isService = ['analyze', 'guide', 'api'].includes(route);
 
   return (
-    <>
+    <HostContext.Provider value={host}>
       <main className="wrap page">
         {route !== 'home' && (
           <div className="backbar">
@@ -61,7 +68,7 @@ export default function App() {
             return <span key={k} className={`chip mode-${v.mode} state-${v.state}`} title={[v.model, v.message].filter(Boolean).join(' - ')}>
               <b>{STAGE_LABEL[k] || k}:</b> {MODE_LABEL[v.mode] || v.mode || '?'}{state}</span>;
           })}</div></details>
-          {info.fake && <div className="banner bad"><b>FAKE PIPELINE.</b> This server runs the synthetic test fixture. No model runs and every value shown is made up.</div>}
+          {info.fake && <div className="banner bad"><b>FAKE PIPELINE.</b> This server runs the test fixture. No model runs and every value shown is made up.</div>}
           {err && <div className="banner bad">{err}</div>}
           {s && !info.fake && !info.available && <div className="banner bad">The analysis pipeline is not available on this server{info.error ? ': ' + info.error : ''}. Analyses will fail with HTTP 503 until it loads.</div>}
         </>}
@@ -73,17 +80,17 @@ export default function App() {
         {route === 'about' && <About go={go} />}
       </main>
 
-      {!EMBEDDED && <footer className="site-footer"><div className="fin">
+      {!embedded && <footer className="site-footer"><div className="fin">
         <div><img src={LOGO} alt="TANUH" />
-          <p>AI-assisted karyotyping research prototype built for the TANUH Digital Public Infrastructure. Not a diagnostic device: every finding is a candidate that needs review by a qualified cytogeneticist.</p></div>
+          <p>AI-assisted karyotyping prototype built for the TANUH Digital Public Infrastructure. Not a diagnostic device: every finding is a candidate that needs review by a qualified cytogeneticist.</p></div>
         <div><h4>Services</h4><ul><li><a href="#/analyze" onClick={e => { e.preventDefault(); go('analyze'); }}>Karyotype Analysis</a></li>
           <li><a href="#/api" onClick={e => { e.preventDefault(); go('api'); }}>API Access</a></li></ul></div>
         <div><h4>Resources</h4><ul><li><a href="#/guide" onClick={e => { e.preventDefault(); go('guide'); }}>User Guide</a></li>
           <li><a href="#/models" onClick={e => { e.preventDefault(); go('models'); }}>Model Cards</a></li>
           <li><a href={API_BASE + '/docs'} target="_blank" rel="noreferrer">Interactive API docs</a></li></ul></div>
         <div><h4>Organisation</h4><ul><li><a href="#/about" onClick={e => { e.preventDefault(); go('about'); }}>About this service</a></li></ul></div>
-        <div className="legal">Research prototype. Uploads are deleted after analysis; working data is kept for about an hour.</div>
+        <div className="legal">Prototype. Uploads are deleted after analysis; working data is kept for about an hour.</div>
       </div></footer>}
-    </>
+    </HostContext.Provider>
   );
 }

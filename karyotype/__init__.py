@@ -1,4 +1,4 @@
-"""KaryoAI: chromosome karyotyping service for TANUH DPI.  Research prototype, not a diagnostic device."""
+"""KaryoAI: chromosome karyotyping service for TANUH DPI.  Prototype, not a diagnostic device."""
 import os
 from pathlib import Path
 

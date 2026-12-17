@@ -16,7 +16,7 @@ function Band({ bp, t, wp }) {
       <svg viewBox="0 0 100 46" preserveAspectRatio="none" role="img" aria-label="Band profile">
         {num(t) && <line x1={(t * 100).toFixed(2)} x2={(t * 100).toFixed(2)} y1="0" y2="46" stroke="#f59e0b" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />}
         {hasW && <polyline points={line(wp)} fill="none" stroke="#94a3b8" strokeWidth="1.2" strokeDasharray="3 2" vectorEffect="non-scaling-stroke" />}
-        <polyline points={line(bp)} fill="none" stroke="#2f7f86" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+        <polyline points={line(bp)} fill="none" stroke="#14868C" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
       </svg>
       <small>Along the centreline, p-ter (left) to q-ter (right): band profile (teal){hasW ? ', width profile (grey dashed)' : ''}. Orange line: estimated centromere (not validated).</small>
     </div>

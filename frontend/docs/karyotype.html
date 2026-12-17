@@ -27,11 +27,11 @@
         <main class="docs-main">
             <div class="docs-content-inner">
                 <h1 style="margin-top:0.25rem;">KaryoAI Documentation</h1>
-                <p style="font-size:1.1rem; color:var(--text-500); margin-bottom:2rem;">AI-assisted chromosome karyotyping. A research prototype, not a diagnostic device.</p>
+                <p style="font-size:1.1rem; color:var(--text-500); margin-bottom:2rem;">AI-assisted chromosome karyotyping. A prototype, not a diagnostic device.</p>
 
                 <h1>1. Overview</h1>
                 <p>KaryoAI takes an image of one metaphase cell and proposes a karyotype: it finds the chromosomes, assigns each to one of 24 classes, estimates length and centromere position, proposes homologue pairs, lays out a karyogram and lists <strong>candidate</strong> numerical and structural abnormalities. A person reviews and corrects the result.</p>
-                <p><strong>AI generated. Research use only. Not an approved tool. It should not be used for clinical judgement.</strong></p>
+                <p><strong>AI generated. Not an approved tool. It should not be used for clinical judgement.</strong></p>
 
                 <h1>2. Pipeline</h1>
                 <ol>
@@ -54,7 +54,7 @@
                 </ol>
 
                 <h1>4. API</h1>
-                <p>Base path <code>/karyotype/api/v1</code>. Interactive reference: <code>/karyotype/api/v1/docs</code>. Sign-in is not switched on yet: it will follow the platform's authentication model, after which every call needs a developer token as <code>Authorization: Bearer &lt;token&gt;</code>. Until then, upload synthetic or fully de-identified test images only, and the service accepts a limited number of jobs at a time and images up to 50 megapixels.</p>
+                <p>Base path <code>/karyotype/api/v1</code>. Interactive reference: <code>/karyotype/api/v1/docs</code>. Sign-in is not switched on yet: it will follow the platform's authentication model, after which every call needs a developer token as <code>Authorization: Bearer &lt;token&gt;</code>. Until then, upload fully de-identified test images only, and the service accepts a limited number of jobs at a time and images up to 50 megapixels.</p>
                 <ul>
                     <li><code>POST /karyotype/api/v1/jobs</code> (multipart field <code>file</code>) returns a job id</li>
                     <li><code>GET /karyotype/api/v1/jobs/{job_id}</code>: status</li>

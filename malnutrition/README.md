@@ -1,10 +1,10 @@
-# Balasuraksha service (child malnutrition screening)
+# Balsuraksha service (child malnutrition screening)
 
 AI-assisted screening of a child's nutritional status from one to four photos (front, right, left, back) and, optionally,
 13 clinical measurements. The model predicts one of four classes: Healthy, Underweight, Stunted, Stunted and Underweight,
 with class probabilities, a per-view consistency check, flags and a Word report.
 
-**Research prototype. AI generated. Not an approved tool. It must not be used for clinical judgement.** Every result is a
+**Prototype. AI generated. Not an approved tool. It must not be used for clinical judgement.** Every result is a
 screening flag that needs review by a qualified clinician.
 
 ## Pieces
@@ -17,11 +17,11 @@ screening flag that needs review by a qualified clinician.
 | `storage.py` | private-bucket copies of the result and report, and V4 signed URLs |
 | `config.py` | every setting, from environment variables (`MAL_*`) |
 | `Dockerfile`, `docker-compose.malnutrition.yml`, `.env.example` | the service on its own VM: one API container |
-| `ui/` | React web app, built into the frontend image under `/balasuraksha/` and shown in the Balasuraksha tab |
-| `tests/` | service tests (tiny synthetic images only, no photos of children) |
+| `ui/` | React web app, built into the frontend image under `/balasuraksha/` and shown in the Balsuraksha tab |
+| `tests/` | service tests (tiny test images only, no photos of children) |
 
 ```
-browser (platform page, /balasuraksha/) -> load balancer /malnutrition/ -> Balasuraksha VM :8080 -> API -> model (CPU)
+browser (platform page, /balasuraksha/) -> load balancer /malnutrition/ -> Balsuraksha VM :8080 -> API -> model (CPU)
 API -> private bucket: <bucket>/<MAL_GCS_PREFIX>/<session>/result.json, report.docx ; downloads: signed URL or the API
 ```
 
@@ -58,7 +58,7 @@ the photos or the clinical values.
 Sign-in is **not** set up yet: the API is open to anyone who can reach it, so it is limited. At most one analysis runs at
 a time and `MAL_MAX_QUEUED` more may wait (default 4; further requests get 429). Photos up to `MAL_MAX_UPLOAD_MB` (25)
 and `MAL_MAX_MEGAPIXELS` (50) megapixels, checked from the file header before any pixel is decoded (larger ones get 413).
-Only JPEG, PNG, BMP and WebP are read. The web app asks for synthetic or de-identified images only. With
+Only JPEG, PNG, BMP and WebP are read. The web app asks for de-identified images only. With
 `MAL_API_KEYS` set, every call needs the `X-API-Key` header; leave it empty until the platform's authentication model is
 agreed. The service issues no tokens.
 
@@ -109,7 +109,7 @@ pip install -r malnutrition/requirements-dev.txt
 python -m pytest malnutrition/tests -q
 ```
 
-The tests run the real model on tiny synthetic images and use a fake bucket: no cloud access and no real images. They
+The tests run the real model on tiny test images and use a fake bucket: no cloud access and no real images. They
 cover the analysis flow, downloads without photos or clinical values, upload and pixel limits, bad files, the API key,
 the path prefix, signed URLs, expiry, log content, and the model file check.
 
