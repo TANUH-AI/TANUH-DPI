@@ -63,6 +63,9 @@ class JobResultResponse(BaseModel):
     # presence forces REVIEW regardless of the region count.
     unlocalized_categories: List[str] = []
     verdict_reason: Optional[str] = None
+    # Stages that crashed while analysing a page; non-empty forces REVIEW
+    # (verdict_reason "analysis_error") instead of a silent clean PASS.
+    analysis_errors: List[str] = []
     export_urls: Dict[str, Any]
     findings_summary: Optional[Dict[str, Any]] = None
     inference_seconds: Optional[float] = None
