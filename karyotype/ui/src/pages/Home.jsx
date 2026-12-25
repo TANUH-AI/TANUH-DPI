@@ -20,7 +20,8 @@ export default function Home({ go }) {
         <div>
           <span className="tag">Prototype</span>
           <h1>KaryoAI</h1>
-          <p>Upload a metaphase spread image and get a detected, classified and paired karyotype with candidate abnormalities. Every step can be reviewed and corrected before you download the report. Runs on CPU.</p>
+          <p className="hero-sub">AI that helps experts read your chromosomes</p>
+          <p>Chromosomes carry the genetic instructions that shape how your body grows and works. From a microscope image of a cell, KaryoAI uses AI to find the chromosomes and arrange them into a draft chromosome map. It also lists possible missing, extra or altered chromosomes that may affect health, for clinicians to check.</p>
           <div className="btns">
             <button className="btn p" onClick={() => go('analyze')}><Icon name="rocket" size={16} />Launch Interactive Service</button>
             <button className="btn" onClick={() => go('guide')}><Icon name="book" size={16} />Read User Guide</button>

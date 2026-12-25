@@ -20,7 +20,8 @@ h2.sec{font-size:22px;margin:44px 0 16px}
 /* hero */
 .hero{grid-template-columns:1fr 310px;gap:32px;padding:50px 0 14px;align-items:start}
 .tag{background:var(--teal-l);color:var(--teal);letter-spacing:.1em;border-radius:99px;padding:6px 12px}
-.hero h1{font-size:36px;margin:16px 0 14px}
+.hero h1{font-size:36px;margin:16px 0 4px}
+.hero .hero-sub{font-size:20px;font-weight:600;color:var(--teal);margin:0 0 12px}
 .hero p{font-size:16px;line-height:1.7}
 .btns{flex-wrap:nowrap}.btns .btn{padding:11px 14px;font-size:13.5px;white-space:nowrap}
 .demo{border:1px dashed #94d3d3;border-radius:14px;padding:16px 18px;font:11.5px/1.8 var(--mono);box-shadow:0 8px 28px #0f172a10;margin-top:6px}
