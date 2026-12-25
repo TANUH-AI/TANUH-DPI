@@ -106,6 +106,27 @@ NON_TEXT_VRS = {
 class DicomCleaner:
     """
     DICOM metadata deidentifier.
+
+    Two engines:
+
+    ``legacy`` (the default) keeps this cleaner's own behaviour: a curated
+    PHI tag list, freshly random UIDs, date normalisation. Nothing about it
+    changes in this seam.
+
+    ``shared`` delegates to the public shared profile
+    (TANUH-AI/dicom-deidentifier, ``dicom-v1``): allow-list tag
+    removal, HMAC pseudonyms, deterministic 2.25 UID remapping, per-patient
+    date shifts with time-of-day dropped, and an age cap. It needs the HMAC
+    key pseudonyms derive from, and it is fail-closed — there is no option
+    to keep private tags, skip UIDs or skip dates, so the three legacy flags
+    must be left at their True defaults. The output is marked with
+    ``PatientIdentityRemoved`` and ``DeidentificationMethod`` and left for
+    the shared audit to verify.
+
+    Which engine a deployment should run is an open decision (see
+    docs/dicom-deidentifier-migration.md): the shared engine changes
+    identifier and UID behaviour, and both sides need the same key for
+    linkage. Until that is decided, ``legacy`` stays the default.
     """
 
     def __init__(
@@ -113,13 +134,37 @@ class DicomCleaner:
         regenerate_uids: bool = True,
         remove_private_tags: bool = True,
         scrub_dates: bool = True,
+        engine: str = "legacy",
+        key: bytes | None = None,
     ):
+
+        if engine not in ("legacy", "shared"):
+            raise ValueError(f"unknown engine {engine!r}: 'legacy' or 'shared'")
+
+        if engine == "shared":
+            if not (regenerate_uids and remove_private_tags and scrub_dates):
+                raise ValueError(
+                    "the shared engine is fail-closed: UIDs, private tags and dates "
+                    "are always handled; the legacy flags cannot turn those off"
+                )
+            if isinstance(key, str):
+                # A key read from an environment variable arrives as text.
+                key = key.encode("utf-8")
+            if not key:
+                raise ValueError(
+                    "the shared engine needs the HMAC key pseudonyms and date shifts "
+                    "derive from; see privacy_filter/docs/dicom-deidentifier-migration.md"
+                )
 
         self.regenerate_uids = regenerate_uids
 
         self.remove_private_tags = remove_private_tags
 
         self.scrub_dates = scrub_dates
+
+        self.engine = engine
+
+        self.key = key
 
     def clean(
         self,
@@ -128,6 +173,9 @@ class DicomCleaner:
         """
         Deidentify DICOM dataset.
         """
+
+        if self.engine == "shared":
+            return self._clean_shared(ds)
 
         report = RedactionReport()
 
@@ -196,6 +244,97 @@ class DicomCleaner:
         )
 
         return report
+
+    def _clean_shared(
+        self,
+        ds: Dataset,
+    ) -> tuple[Dataset, RedactionReport]:
+        """
+        De-identify under the shared Tanuh profile (dicom-v1).
+
+        Raises ValueError for files the profile refuses (no PatientID to
+        derive a pseudonym from, or the shared library missing): the caller
+        is expected to fail that one file, never to pass it through.
+        """
+
+        try:
+
+            from dicom_deidentifier.profile import PROFILE_VERSION, apply
+
+            from dicom_deidentifier import __version__ as shared_version
+
+        except ImportError as error:
+
+            raise ValueError(
+
+                "the shared engine requires dicom-deidentifier: "
+                "pip install -r privacy_filter/requirements-dicom-deid.txt"
+
+            ) from error
+
+        try:
+
+            result = apply(
+                ds,
+                self.key,
+            )
+
+        except Exception as error:
+
+            # ProfileError and friends: the file cannot be de-identified under
+            # the shared profile. Fail closed with a typed, catchable error
+            # rather than letting an unfamiliar exception type escape.
+            raise ValueError(
+
+                f"the shared engine refused this file: {error}"
+
+            ) from error
+
+        ds.PatientIdentityRemoved = "YES"
+
+        ds.DeidentificationMethod = (
+            f"DICOM de-identification profile {PROFILE_VERSION} ({shared_version})"
+        )
+
+        # One entity per tag the profile touched, named by keyword only —
+        # values never travel into a report.
+        detected = [
+
+            PHIEntity(
+
+                label="dicom_metadata",
+
+                confidence=1.0,
+
+                source=PHISource.DICOM_TAG,
+
+                metadata_key=keyword,
+
+            )
+
+            for keyword in (*result.removed_keywords, *result.replaced_keywords)
+
+        ]
+
+        methods = []
+
+        if result.removed:
+            methods.append(RedactionMethod.METADATA_STRIP)
+
+        if result.uids_remapped:
+            methods.append(RedactionMethod.UID_REGENERATION)
+
+        report = RedactionReport(
+
+            metadata_removed=result.removed,
+
+            redaction_methods=methods,
+
+            detected_phi=detected,
+
+        )
+
+        return ds, report
 
     @staticmethod
     def _ensure_file_meta(ds):
