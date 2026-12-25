@@ -40,7 +40,7 @@ fi
 # ── 2. Repo ──────────────────────────────────────────────────────────────────
 if [ -d "$APP_DIR/.git" ]; then
   log "updating repo in $APP_DIR"
-  git -C "$APP_DIR" fetch --depth 1 origin "$REPO_REF" && git -C "$APP_DIR" checkout -f "$REPO_REF"
+  git -C "$APP_DIR" fetch --depth 1 origin "$REPO_REF" && git -C "$APP_DIR" checkout -f FETCH_HEAD
 else
   log "cloning repo into $APP_DIR"
   git clone --depth 1 --branch "$REPO_REF" "$REPO_URL" "$APP_DIR"
@@ -55,17 +55,20 @@ cat > .env <<EOF
 # ── Config (non-secret) ──────────────────────────────────────────────────────
 PROJECT_ID=${PROJECT_ID}
 # Pinned image version pulled from Artifact Registry (override for rollbacks).
-IMAGE_TAG=v1.0.1
+IMAGE_TAG=${IMAGE_TAG:-v1.0.1}
 MYSQL_USER=dpi_logger
 MYSQL_HOST=cloud-sql-proxy
 MYSQL_DB=dpi_session_logger
-ABDM_AUTH_ENABLED=false
-NHCX_AUTH_ENABLED=false
-FORGENSIC_AUTH_ENABLED=false
-KEYCLOAK_AUTH_ENABLED=false
+ABDM_AUTH_ENABLED=true
+NHCX_AUTH_ENABLED=true
+FORGENSIC_AUTH_ENABLED=true
+KEYCLOAK_AUTH_ENABLED=true
 ABDM_TOKEN_EXPIRY_DAYS=1
 NHCX_TOKEN_EXPIRY_DAYS=1
 FORGENSIC_TOKEN_EXPIRY_DAYS=1
+GCE_PROJECT=${PROJECT_ID}
+GCE_REGION=asia-south1
+GCE_MIG_NAME=dpi-mig
 
 # ── Secret Manager pointers (values live ONLY in Secret Manager) ─────────────
 MYSQL_PASSWORD_SECRET=mysql-password
@@ -74,6 +77,9 @@ ABDM_SECRET_KEY_SECRET=abdm-secret-key
 NHCX_SECRET_KEY_SECRET=nhcx-secret-key
 FORGENSIC_SECRET_KEY_SECRET=forgensic-secret-key
 REDIS_PASSWORD_SECRET=redis-password
+ADMIN_DASHBOARD_USERNAME_SECRET=admin-dashboard-username
+ADMIN_DASHBOARD_PASSWORD_SECRET=admin-dashboard-password
+ADMIN_DASHBOARD_SECRET_KEY_SECRET=admin-dashboard-secret-key
 EOF
 
 # ── 4. Sanity: this VM must reach Memorystore + have ADC ─────────────────────
@@ -97,15 +103,10 @@ else
   log "executables already present in $DOWNLOADS_DIR — skipping download"
 fi
 
-# ── 6. Use prod compose config ──────────────────────────────────────────────
-log "setting up prod compose..."
-cp docker-compose.prod.yml docker-compose.yml
-
-# ── 7. Start the stack (pull pre-built images from Artifact Registry) ────────
-# docker-compose.prod.yml declares image: refs in Artifact Registry
-# (dpi-containers) plus a build: fallback. In production we PULL the pre-built
-# images (no on-VM build) — boot drops from ~20 min to ~2-3 min. The VM's
-# attached SA needs roles/artifactregistry.reader.
+# ── 6. Start the stack (pull pre-built images from Artifact Registry) ────────
+# Same docker-compose.yml as the running VMs. Images tagged IMAGE_TAG are pulled;
+# dashboard-auth and queue-exporter have no registry image and are built here.
+# The VM's attached SA needs roles/artifactregistry.reader.
 log "configuring Artifact Registry auth (ADC)..."
 gcloud auth configure-docker asia-south1-docker.pkg.dev --quiet || true
 
