@@ -37,6 +37,10 @@ if ! command -v docker >/dev/null 2>&1; then
   systemctl enable --now docker
 fi
 
+# Quiet services keep Redis connections idle for days; the 5-day default drops them
+echo "net.netfilter.nf_conntrack_tcp_timeout_established = 1814400" > /etc/sysctl.d/90-dpi-conntrack.conf
+sysctl -q -p /etc/sysctl.d/90-dpi-conntrack.conf || log "WARNING: could not set conntrack timeout"
+
 # ── 2. Repo ──────────────────────────────────────────────────────────────────
 if [ -d "$APP_DIR/.git" ]; then
   log "updating repo in $APP_DIR"
