@@ -12,6 +12,7 @@ import threading
 import time
 import unittest
 import uuid
+import zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
@@ -202,13 +203,19 @@ class Api(Base):
         after = self.client.get(f"/api/v1/jobs/{job_id}/results").json()
         self.assertEqual(next(c for c in after["chromosomes"] if c["id"] == cid)["classification"]["label"], "X")
 
-        for name, magic in (("result.json", b"{"), ("report.docx", b"PK"), ("report.pdf", b"%PDF"),
-                            ("karyogram.png", b"\x89PNG")):
+        for name, magic in (("result.json", b"{"), ("report.docx", b"PK"), ("draft.docx", b"PK"),
+                            ("report.pdf", b"%PDF"), ("karyogram.png", b"\x89PNG")):
             f = self.client.get(f"/api/v1/jobs/{job_id}/files/{name}")
             self.assertEqual(f.status_code, 200, f"{name}: {f.text[:200]}")
             self.assertTrue(f.content.startswith(magic), name)
             self.assertIn("patient_name_103064", f.headers["content-disposition"])
         self.assertEqual(self.client.get(f"/api/v1/jobs/{job_id}/files/state.npz").status_code, 404)
+        draft = self.client.get(f"/api/v1/jobs/{job_id}/files/draft.docx").content
+        with zipfile.ZipFile(io.BytesIO(draft)) as z:
+            body, parts = z.read("word/document.xml").decode(), z.namelist()
+        self.assertIn("Cytogenetics report (DRAFT)", body)
+        self.assertIn("[to be completed]", body)
+        self.assertIn("word/media/image1.png", parts)
 
         self.assertEqual(self.client.delete(f"/api/v1/jobs/{job_id}").status_code, 200)
         self.assertEqual(self.client.get(f"/api/v1/jobs/{job_id}").status_code, 404)

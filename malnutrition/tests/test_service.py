@@ -8,6 +8,7 @@ import logging
 import os
 import sys
 import tempfile
+import zipfile
 
 import pytest
 
@@ -84,6 +85,12 @@ def test_analyze_and_downloads_hold_no_photos_or_clinical_values(client):
     assert "images" not in body and "clinical_values" not in body["inputs"]
     assert "base64" not in d.text and "secret_child_name" not in d.text
     assert client.get(f"/api/v1/sessions/{sid}/report.docx").content[:2] == b"PK"
+    draft = client.get(f"/api/v1/sessions/{sid}/draft.docx")
+    assert draft.status_code == 200 and draft.content[:2] == b"PK"
+    with zipfile.ZipFile(io.BytesIO(draft.content)) as z:
+        doc = z.read("word/document.xml").decode()
+        assert not any(n.startswith("word/media/") for n in z.namelist())     # no photos
+    assert "(DRAFT)" in doc and "[to be completed]" in doc
     assert client.delete(f"/api/v1/sessions/{sid}").json() == {"deleted": True}
     assert client.get(f"/api/v1/sessions/{sid}/result.json").status_code == 404
 
@@ -134,6 +141,14 @@ def test_rejects_bad_clinical_values(client):
     for bad in ["not json", json.dumps({**CLIN, "Height": "NaN"}), json.dumps({**CLIN, "Weight": 1e12}),
                 json.dumps({}), json.dumps({"Shoe size": 1}), json.dumps([1, 2])]:
         assert analyze(client, data={"clinical": bad}).status_code == 400
+
+
+def test_draft_report_has_no_measurement_values(client):
+    r = analyze(client, data={"clinical": json.dumps({"Height": 123.456, "Weight": 17.25})})
+    draft = client.get(f"/api/v1/sessions/{r.json()['session_id']}/draft.docx").content
+    with zipfile.ZipFile(io.BytesIO(draft)) as z:
+        doc = z.read("word/document.xml").decode()
+    assert "Height, Weight" in doc and "123.456" not in doc and "17.25" not in doc
 
 
 def test_partial_clinical_values_are_completed(client):

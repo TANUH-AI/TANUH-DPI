@@ -47,7 +47,7 @@ so it works whether or not the load balancer strips it).
 | Method | Path | |
 |---|---|---|
 | POST | `/api/v1/analyze` | multipart fields `front`, `right`, `left`, `back` (at least one) and optional `clinical` (JSON, 13 numbers). 200 with the result and a `session_id`; 400 no image or bad values; 413 over the size or pixel limit; 415 unsupported type; 422 not a readable image; 429 busy; 503 models unavailable |
-| GET | `/api/v1/sessions/{id}/result.json`, `/report.docx` | the downloads, streamed by the API (404 with `MAL_SIGNED_URLS=only`) |
+| GET | `/api/v1/sessions/{id}/result.json`, `/report.docx`, `/draft.docx` | the downloads, streamed by the API (404 with `MAL_SIGNED_URLS=only`) |
 | GET | `/api/v1/sessions/{id}/links` | `{result_json, report_docx, expires_in}`: V4 signed URLs to the private bucket; 404 while `MAL_SIGNED_URLS=off` (the default), 503 if this server cannot sign |
 | DELETE | `/api/v1/sessions/{id}` | remove now, with the bucket copies |
 | GET | `/api/v1/health`, `/api/v1/status` | open |

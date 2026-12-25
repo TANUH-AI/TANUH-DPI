@@ -27,6 +27,7 @@ export default function Results({ R, sid, sel, setSel, expired, toast, onNew }) 
         <div className="acts">
           <button className="btn" disabled={expired} onClick={() => dl('result.json', 'balsuraksha_result.json')} title="Result JSON without the images">Download JSON</button>
           <button className="btn p" disabled={expired} onClick={() => dl('report.docx', 'balsuraksha_report.docx')} title="Word document (.docx)">Download report (DOCX)</button>
+          <button className="btn" disabled={expired} onClick={() => dl('draft.docx', 'balsuraksha_draft_report.docx')} title="Editable Word draft with blank child details, measurements and sign-off lines">Draft report (DOCX)</button>
           <button className="btn" onClick={onNew}>New analysis</button>
         </div>
       </section>

@@ -46,7 +46,7 @@ it works whether or not the load balancer strips it). Interactive reference: `/k
 | GET | `/api/v1/health`, `/api/v1/status`, `/api/v1/stats`, `/api/v1/docs` | open |
 | GET | `/metrics` | for monitoring on the VM; 404 for requests that come through the load balancer |
 
-`{name}`: `result.json`, `report.docx`, `report.pdf`, `karyogram.png`. Signed URLs carry a neutral file name (job id
+`{name}`: `result.json`, `report.docx`, `draft.docx` (editable draft report), `report.pdf`, `karyogram.png`. Signed URLs carry a neutral file name (job id
 only), never the uploaded file name. With sign-in on (`KARYOTYPE_AUTH_ENABLED=true`) every job route needs a bearer
 token and a job can only be read by the user who created it. Sign-in stays off until the platform's authentication
 model is agreed; use test images only until then.

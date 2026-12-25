@@ -43,6 +43,7 @@ curl -X POST ${B}/jobs/<job_id>/corrections -H "Authorization: Bearer $TOKEN" \\
 
 curl -O -J -H "Authorization: Bearer $TOKEN" ${B}/jobs/<job_id>/files/result.json
 curl -O -J -H "Authorization: Bearer $TOKEN" ${B}/jobs/<job_id>/files/report.docx
+curl -O -J -H "Authorization: Bearer $TOKEN" ${B}/jobs/<job_id>/files/draft.docx
 curl -O -J -H "Authorization: Bearer $TOKEN" ${B}/jobs/<job_id>/files/report.pdf
 curl -O -J -H "Authorization: Bearer $TOKEN" ${B}/jobs/<job_id>/files/karyogram.png
 # signed links to the private bucket are switched off on this server (404); use the four lines above
