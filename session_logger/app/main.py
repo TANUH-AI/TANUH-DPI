@@ -10,7 +10,7 @@ Table schema (existing):
     state         varchar(100)
     city          varchar(100)
     document_type enum('clinical_document','insurance_document')
-    pdf_location  text   — filename of uploaded PDF
+    pdf_location  text   — file extension of the upload (name is not stored)
     json_location text   — (unused, kept for schema compatibility)
     created_at    datetime (auto IST)
 
@@ -28,7 +28,7 @@ from datetime import datetime, timezone, timedelta
 from typing import Optional, Literal
 from zoneinfo import ZoneInfo
 
-from fastapi import FastAPI, Depends, Request
+from fastapi import FastAPI, Depends, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -154,7 +154,25 @@ app = FastAPI(
         "Internal logging service for the NHCX pipeline. "
         "Persists session data and auth-token grants into the nhcx database on Cloud SQL."
     ),
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
 )
+
+ADMIN_EMAILS = {e.strip().lower() for e in os.getenv("ADMIN_EMAILS", "").split(",") if e.strip()}
+
+
+def _require_admin(request: Request) -> dict:
+    claims = _verify_firebase_token(request)
+    email = (claims.get("email") or "").lower()
+    if not claims.get("email_verified") or email not in ADMIN_EMAILS:
+        raise HTTPException(403, "Admin access required.")
+    return claims
+
+
+def _file_kind(name: Optional[str]) -> Optional[str]:
+    # keep only the extension; uploaded file names can contain patient names
+    return os.path.splitext(name or "")[1].lower()[:10] or None
 
 from common.rate_limit import RequestIDMiddleware, register_standard_error_handlers
 
@@ -391,6 +409,7 @@ def list_auth_tokens(
     service: Optional[str]  = None,
     email:   Optional[str]  = None,
     db: Session = Depends(get_db),
+    _admin: dict = Depends(_require_admin),
 ):
     """Returns the most-recent token grants, newest first. Filter by service or email."""
     query = db.query(AuthToken)
@@ -463,6 +482,7 @@ def create_log(payload: SessionLogCreate, db: Session = Depends(get_db)):
     session_id = _new_session_id()
     user_id    = _ip_to_user_id(payload.ip_address or "unknown")
     doc_type   = _doc_type_enum(payload.service)
+    file_kind  = _file_kind(payload.pdf_location)
 
     try:
         if USE_SQLITE:
@@ -482,7 +502,7 @@ def create_log(payload: SessionLogCreate, db: Session = Depends(get_db)):
                     "state":         payload.state,
                     "city":          payload.city,
                     "document_type": doc_type,
-                    "pdf_location":  payload.pdf_location,
+                    "pdf_location":  file_kind,
                     "json_location": payload.json_location,
                 }
             )
@@ -503,14 +523,14 @@ def create_log(payload: SessionLogCreate, db: Session = Depends(get_db)):
                     "state":         payload.state,
                     "city":          payload.city,
                     "document_type": doc_type,
-                    "pdf_location":  payload.pdf_location,
+                    "pdf_location":  file_kind,
                     "json_location": payload.json_location,
                 }
             )
         db.commit()
         logger.info(
             f"Logged [{payload.service}] ip={payload.ip_address} "
-            f"doc_type={doc_type} pdf={payload.pdf_location}"
+            f"doc_type={doc_type} file={file_kind}"
         )
         return {"status": "logged", "document_type": doc_type}
 
@@ -527,6 +547,7 @@ def list_logs(
     skip:  int = 0,
     limit: int = 50,
     db: Session = Depends(get_db),
+    _admin: dict = Depends(_require_admin),
 ):
     """Returns the most recent session logs (newest first)."""
     total = db.query(func.count(SessionLog.session_id)).scalar() or 0
@@ -837,6 +858,7 @@ def list_feedback(
     skip: int = 0, limit: int = 50,
     service: Optional[str] = None,
     db: Session = Depends(get_db),
+    _admin: dict = Depends(_require_admin),
 ):
     query = db.query(Feedback)
     if service:
