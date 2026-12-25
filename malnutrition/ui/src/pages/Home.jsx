@@ -20,8 +20,8 @@ export default function Home({ go }) {
         <div>
           <span className="tag">Prototype</span>
           <h1>Balsuraksha</h1>
-          <p className="hero-sub">Child Malnutrition Screening</p>
-          <p>Upload multi-view photos of a child and get an AI screening result with class probabilities, a per-view consistency check and clear flags. Every result is a candidate for clinical review. Runs on CPU, processed in memory.</p>
+          <p className="hero-sub">AI that helps spot signs of poor growth in children</p>
+          <p>Good nutrition in the early years shapes how a child grows, learns and stays healthy. From one to four photos of a child, plus measurements if available, Balsuraksha uses AI to estimate whether the child may be underweight (weighs too little for their age), stunted (too short for their age), both, or healthy. It shows how likely each result is and flags cases for a clinician to review.</p>
           <div className="btns">
             <button className="btn p" onClick={() => go('analyze')}><Icon name="rocket" size={16} />Launch Interactive Service</button>
             <button className="btn" onClick={() => go('guide')}><Icon name="book" size={16} />Read User Guide</button>
