@@ -11,3 +11,5 @@ export const CLIN = [
   ['hfa_zscore', 'Height-for-age z', 'z'], ['target_bmi', 'Target BMI', 'kg/m²'], ['target_bmizscore', 'Target BMI z', 'z'],
   ['wasting_underweight', 'Wasting/underweight flag', '0 / 1'], ['stunting', 'Stunting flag', '0 / 1'],
 ];
+// Measurements asked on the form; BMI is calculated, every other input is sent as the training average
+export const CLIN_ASK = [['Height', 'Height', 'cm'], ['Weight', 'Weight', 'kg'], ['Age', 'Age', 'months'], ['MUAC', 'MUAC', 'cm'], ['HC', 'Head circumference', 'cm']];

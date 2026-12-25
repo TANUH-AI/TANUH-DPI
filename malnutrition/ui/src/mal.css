@@ -20,6 +20,8 @@
 .cf input{font:inherit;font-size:13px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:0}
 .cf input:focus{border-color:var(--teal)}
 .clin .banner{margin-top:12px}
+.cnote{font-size:12px;margin:8px 0 0}
+.cf input[readonly]{background:var(--soft);color:var(--mut)}
 .clin code{font-family:var(--mono);font-size:12px}
 .up.flat .row-r{margin-top:16px}
 
