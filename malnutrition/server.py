@@ -328,12 +328,30 @@ def _parse_clinical(text):
         return None
     try:
         d = json.loads(text)
-        vals = {c: float(d[c]) for c in v2m.CLINICAL_COLS}
+        if not isinstance(d, dict) or not d or set(d) - set(v2m.CLINICAL_COLS):
+            raise ValueError
+        vals = {c: float(d[c]) for c in v2m.CLINICAL_COLS if c in d}
     except Exception:
-        raise HTTPException(400, f"clinical must be JSON with numeric values for: {', '.join(v2m.CLINICAL_COLS)}.")
+        raise HTTPException(400, f"clinical must be JSON with numeric values for some of: {', '.join(v2m.CLINICAL_COLS)}.")
     if any(not math.isfinite(v) or abs(v) > 1e6 for v in vals.values()):
         raise HTTPException(400, "clinical values must be finite numbers of reasonable size.")
     return vals
+
+
+def _fill_clinical(given):
+    """Complete a partial set of clinical values: BMI from height and weight, everything else the training average."""
+    if not given:
+        return None, None
+    mean = _models["v2_stats"][0]
+    vals, src = {}, {}
+    for c in v2m.CLINICAL_COLS:
+        if c in given:
+            vals[c], src[c] = given[c], "entered"
+        elif c == "BMI" and given.get("Height", 0) > 0 and given.get("Weight", 0) > 0:
+            vals[c], src[c] = round(given["Weight"] / (given["Height"] / 100) ** 2, 2), "calculated"
+        else:
+            vals[c], src[c] = round(float(mean[c]), 2), "average"
+    return vals, src
 
 
 def _run_v2(images, clin):
@@ -344,7 +362,7 @@ def _run_v2(images, clin):
     return probs, per_view
 
 
-def _analyze(named, clin):
+def _analyze(named, clin, src=None):
     names = [n for n, _ in named]
     images = [im for _, im in named]
     t0 = time.time()
@@ -371,8 +389,12 @@ def _analyze(named, clin):
         flags.append("Clinical inputs were not provided (zeros = the training average). The model leans heavily on its clinical "
                      "inputs, so this image-only output is weak.")
     else:
-        flags.append("'wasting_underweight' and 'stunting' are flags derived from the same measurements that define the labels; "
-                     "with them filled in the result largely restates them rather than reading the photos.")
+        avg = [c for c, v in src.items() if v == "average"]
+        if avg:
+            flags.append(f"{len(avg)} of {len(src)} clinical inputs were not given and were set to the training average: {', '.join(avg)}.")
+        if any(src.get(c) == "entered" for c in ("wasting_underweight", "stunting", "target_bmi", "target_bmizscore")):
+            flags.append("The flag inputs are derived from the same measurements that define the labels; "
+                         "with them filled in the result largely restates them rather than reading the photos.")
     lim += ["Screening aid only: a flag means refer for assessment by a qualified clinician, never a diagnosis.",
             "Trained on AnthroVision; not validated on other populations, cameras or poses.",
             "Class order and the 'Stunted and Underweight' label follow the training CSV; no clinician has verified model outputs."]
@@ -380,7 +402,7 @@ def _analyze(named, clin):
         "schema": "malnutrition-result/1.0",
         "model": info,
         "inputs": {"views": names, "n_views": len(names), "clinical": "provided" if clin else "zeros",
-                   "clinical_values": clin},
+                   "clinical_values": clin, "clinical_sources": src},
         "prediction": {"label": classes[top], "class_index": top, "confidence": float(probs[top]), "flagged": top != 0,
                        "probabilities": [{"label": c, "p": float(p)} for c, p in zip(classes, probs)]},
         "per_view": pv,
@@ -426,9 +448,9 @@ async def analyze(clinical: str = Form("", max_length=4000), front: UploadFile =
         del raw
     if not named:
         raise HTTPException(400, "Upload at least one image (front, right, left or back).")
-    clin = _parse_clinical(clinical)
+    clin, src = _fill_clinical(_parse_clinical(clinical))
     try:
-        result = await run_in_threadpool(_analyze, named, clin)
+        result = await run_in_threadpool(_analyze, named, clin, src)
     finally:
         named.clear()
     sid = uuid.uuid4().hex

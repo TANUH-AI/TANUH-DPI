@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CLIN, EXT_OK, STAGES, STAGE_LABEL, VIEWS } from '../constants.js';
+import { CLIN_ASK, EXT_OK, STAGES, STAGE_LABEL, VIEWS } from '../constants.js';
 import { MAX_MB } from '../config.js';
 import Icon from './Icons.jsx';
 
@@ -32,7 +32,6 @@ function Tile({ view, file, preview, onFile, onClear }) {
 export default function Upload({ onAnalyze, busy, error, setError, stageNames, status, go }) {
   const [files, setFiles] = useState({}), [previews, setPreviews] = useState({}), [secs, setSecs] = useState(0);
   const [useClin, setUseClin] = useState(false), [clin, setClin] = useState({});
-  const means = (status && status.clinical_means) || {};
 
   useEffect(() => () => Object.values(previews).forEach(u => URL.revokeObjectURL(u)), []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -57,13 +56,18 @@ export default function Upload({ onAnalyze, busy, error, setError, stageNames, s
   const clear = () => { Object.values(previews).forEach(u => u && URL.revokeObjectURL(u)); setFiles({}); setPreviews({}); setError(''); };
 
   const n = VIEWS.filter(v => files[v]).length;
-  const toggleClin = on => {
-    setUseClin(on);
-    if (on && !Object.keys(clin).length) setClin(Object.fromEntries(CLIN.map(([k]) => [k, means[k] != null ? String(means[k]) : ''])));
+  const toggleClin = on => setUseClin(on);
+  const num = k => (clin[k] === '' || clin[k] == null ? null : Number(clin[k]));
+  const asked = CLIN_ASK.map(([k]) => num(k));
+  const filled = asked.filter(v => v !== null);
+  const h = num('Height'), w = num('Weight');
+  const bmi = h > 0 && w > 0 ? Math.round(w / (h / 100) ** 2 * 100) / 100 : null;
+  const clinOk = !useClin || filled.every(v => Number.isFinite(v) && v > 0);
+  const clinical = () => {
+    if (!useClin || !filled.length) return null;
+    return Object.fromEntries(CLIN_ASK.map(([k]) => [k, num(k)]).filter(([, v]) => v !== null));
   };
-  const clinNums = CLIN.map(([k]) => (clin[k] === '' || clin[k] == null ? NaN : Number(clin[k])));
-  const clinOk = !useClin || clinNums.every(Number.isFinite);
-  const go1 = () => onAnalyze({ files, clinical: useClin ? Object.fromEntries(CLIN.map(([k], i) => [k, clinNums[i]])) : null });
+  const go1 = () => onAnalyze({ files, clinical: clinical() });
   const names = (stageNames && stageNames.length ? stageNames : STAGES);
 
   return (
@@ -74,12 +78,13 @@ export default function Upload({ onAnalyze, busy, error, setError, stageNames, s
       {(
         <div className="clin">
           <label className="opt"><input type="checkbox" checked={useClin} onChange={e => toggleClin(e.target.checked)} />
-            <span><b>Provide clinical measurements</b> <span className="muted">(optional; off = zeros, the training average)</span></span></label>
+            <span><b>Provide clinical measurements</b> <span className="muted">(optional; fill in what you have)</span></span></label>
           {useClin && <>
-            <div className="cgrid">{CLIN.map(([k, l, u]) => (
+            <div className="cgrid">{CLIN_ASK.map(([k, l, u]) => (
               <label key={k} className="cf"><span>{l} <small>{u}</small></span>
-                <input type="number" step="any" value={clin[k] ?? ''} onChange={e => setClin(s => ({ ...s, [k]: e.target.value }))} /></label>))}</div>
-            <div className="banner warn">The two flags (<code>wasting_underweight</code>, <code>stunting</code>) are derived from the same measurements that define the labels. With them filled in, the result mostly restates them rather than reading the photos.</div>
+                <input type="number" step="any" min="0" value={clin[k] ?? ''} onChange={e => setClin(s => ({ ...s, [k]: e.target.value }))} /></label>))}
+              <label className="cf"><span>BMI <small>kg/m², calculated</small></span><input type="text" value={bmi ?? ''} placeholder="from height and weight" readOnly /></label></div>
+            <p className="muted cnote">Empty fields, the WHO z-scores and the flag inputs are sent as the training average.</p>
           </>}
         </div>
       )}

@@ -132,8 +132,19 @@ def test_rejects_oversize_body_before_parsing(client, monkeypatch):
 
 def test_rejects_bad_clinical_values(client):
     for bad in ["not json", json.dumps({**CLIN, "Height": "NaN"}), json.dumps({**CLIN, "Weight": 1e12}),
-                json.dumps({"Height": 1})]:
+                json.dumps({}), json.dumps({"Shoe size": 1}), json.dumps([1, 2])]:
         assert analyze(client, data={"clinical": bad}).status_code == 400
+
+
+def test_partial_clinical_values_are_completed(client):
+    r = analyze(client, data={"clinical": json.dumps({"Height": 110, "Weight": 17, "Age": 48})})
+    assert r.status_code == 200, r.text
+    inputs = r.json()["inputs"]
+    vals, src = inputs["clinical_values"], inputs["clinical_sources"]
+    assert vals["BMI"] == 14.05 and src["BMI"] == "calculated"
+    assert [src[c] for c in ("Height", "Weight", "Age")] == ["entered"] * 3
+    assert src["MUAC"] == src["stunting"] == "average"
+    assert not any("restates" in f for f in r.json()["flags"])
 
 
 def test_validation_errors_do_not_echo_input(client):
