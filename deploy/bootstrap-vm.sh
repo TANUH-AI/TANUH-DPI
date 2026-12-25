@@ -38,6 +38,7 @@ if ! command -v docker >/dev/null 2>&1; then
 fi
 
 # Quiet services keep Redis connections idle for days; the 5-day default drops them
+modprobe nf_conntrack 2>/dev/null || true
 echo "net.netfilter.nf_conntrack_tcp_timeout_established = 1814400" > /etc/sysctl.d/90-dpi-conntrack.conf
 sysctl -q -p /etc/sysctl.d/90-dpi-conntrack.conf || log "WARNING: could not set conntrack timeout"
 
