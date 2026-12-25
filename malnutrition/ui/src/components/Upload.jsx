@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CLIN, CLIN_ASK, EXT_OK, STAGES, STAGE_LABEL, VIEWS } from '../constants.js';
+import { CLIN_ASK, EXT_OK, STAGES, STAGE_LABEL, VIEWS } from '../constants.js';
 import { MAX_MB } from '../config.js';
 import Icon from './Icons.jsx';
 
@@ -32,7 +32,6 @@ function Tile({ view, file, preview, onFile, onClear }) {
 export default function Upload({ onAnalyze, busy, error, setError, stageNames, status, go }) {
   const [files, setFiles] = useState({}), [previews, setPreviews] = useState({}), [secs, setSecs] = useState(0);
   const [useClin, setUseClin] = useState(false), [clin, setClin] = useState({});
-  const means = (status && status.clinical_means) || {};
 
   useEffect(() => () => Object.values(previews).forEach(u => URL.revokeObjectURL(u)), []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -63,12 +62,10 @@ export default function Upload({ onAnalyze, busy, error, setError, stageNames, s
   const filled = asked.filter(v => v !== null);
   const h = num('Height'), w = num('Weight');
   const bmi = h > 0 && w > 0 ? Math.round(w / (h / 100) ** 2 * 100) / 100 : null;
-  const haveMeans = CLIN.every(([k]) => means[k] != null);
-  const clinOk = !useClin || (haveMeans && filled.every(v => Number.isFinite(v) && v > 0));
+  const clinOk = !useClin || filled.every(v => Number.isFinite(v) && v > 0);
   const clinical = () => {
     if (!useClin || !filled.length) return null;
-    const given = k => (k === 'BMI' ? bmi : CLIN_ASK.some(([a]) => a === k) ? num(k) : null);
-    return Object.fromEntries(CLIN.map(([k]) => [k, given(k) ?? means[k]]));
+    return Object.fromEntries(CLIN_ASK.map(([k]) => [k, num(k)]).filter(([, v]) => v !== null));
   };
   const go1 = () => onAnalyze({ files, clinical: clinical() });
   const names = (stageNames && stageNames.length ? stageNames : STAGES);
@@ -88,7 +85,6 @@ export default function Upload({ onAnalyze, busy, error, setError, stageNames, s
                 <input type="number" step="any" min="0" value={clin[k] ?? ''} onChange={e => setClin(s => ({ ...s, [k]: e.target.value }))} /></label>))}
               <label className="cf"><span>BMI <small>kg/m², calculated</small></span><input type="text" value={bmi ?? ''} placeholder="from height and weight" readOnly /></label></div>
             <p className="muted cnote">Empty fields, the WHO z-scores and the flag inputs are sent as the training average.</p>
-            {!haveMeans && <div className="banner warn">The model's reference values could not be loaded, so measurements cannot be used right now.</div>}
           </>}
         </div>
       )}

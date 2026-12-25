@@ -8,7 +8,7 @@ export const MODE_LABEL = { trained: 'trained model', pretrained: 'pretrained mo
 export const CLIN = [
   ['Height', 'Height', 'cm'], ['Weight', 'Weight', 'kg'], ['MUAC', 'MUAC', 'cm'], ['HC', 'Head circumference', 'cm'],
   ['Age', 'Age', 'months'], ['BMI', 'BMI', 'kg/m²'], ['BMIz_who', 'BMI z-score (WHO)', 'z'], ['wfa_zscore', 'Weight-for-age z', 'z'],
-  ['hfa_zscore', 'Height-for-age z', 'z'], ['target_bmi', 'Target BMI', 'kg/m²'], ['target_bmizscore', 'Target BMI z', 'z'],
+  ['hfa_zscore', 'Height-for-age z', 'z'], ['target_bmi', 'Target BMI flag', '0 / 1'], ['target_bmizscore', 'Target BMI z flag', '0 / 1'],
   ['wasting_underweight', 'Wasting/underweight flag', '0 / 1'], ['stunting', 'Stunting flag', '0 / 1'],
 ];
 // Measurements asked on the form; BMI is calculated, every other input is sent as the training average
