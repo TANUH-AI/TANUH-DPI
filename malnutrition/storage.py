@@ -16,8 +16,10 @@ SESSION_ID = re.compile(r"^[0-9a-f]{32}$")
 NAMES = ("result.json", "report.docx")
 CLOUD_SCOPE = "https://www.googleapis.com/auth/cloud-platform"
 MIME = {"result.json": "application/json",
-        "report.docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}
-DOWNLOAD_NAME = {"result.json": "malnutrition_result.json", "report.docx": "malnutrition_report.docx"}
+        "report.docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "draft.docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}
+DOWNLOAD_NAME = {"result.json": "malnutrition_result.json", "report.docx": "malnutrition_report.docx",
+                 "draft.docx": "malnutrition_draft_report.docx"}
 
 
 class SigningUnavailable(RuntimeError):

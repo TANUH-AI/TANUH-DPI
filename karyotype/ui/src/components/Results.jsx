@@ -44,6 +44,7 @@ export default function Results({ R, sid, sel, setSel, correct, expired, toast, 
           <button className="btn" disabled={expired} onClick={() => dl('result.json', 'karyotype_result.json')} title="Result JSON without the images">Download JSON</button>
           <button className="btn" disabled={expired} onClick={() => dl('karyogram.png', 'karyogram.png')}>Karyogram PNG</button>
           <button className="btn p" disabled={expired} onClick={() => dl('report.docx', 'karyotype_report.docx')} title="Word document (.docx)">Download report (DOCX)</button>
+          <button className="btn" disabled={expired} onClick={() => dl('draft.docx', 'karyotype_draft_report.docx')} title="Editable Word draft with blank patient fields and sign-off lines">Draft report (DOCX)</button>
           <button className="btn" onClick={onNew}>New analysis</button>
         </div>
       </section>

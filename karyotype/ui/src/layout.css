@@ -169,3 +169,4 @@ ul.mcp-lim{margin:0;padding-left:18px;font-size:14px;line-height:1.55}ul.mcp-lim
 @media (max-width:520px){.caps{grid-template-columns:1fr}}
 
 .stagesd{margin-top:10px;font-size:12px;color:var(--mut)}.stagesd summary{cursor:pointer;width:max-content}.stagesd .stagebar{margin-top:8px}
+@media (max-width:760px){.drow .ditem{white-space:normal}.ws-left,.ws-right{min-width:0}}

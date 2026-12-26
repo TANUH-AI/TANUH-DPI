@@ -93,5 +93,6 @@ def summarize(result, job_id):
         "limitations": result.get("limitations", []),
         "models": {k: {"mode": v.get("mode"), "model": v.get("model")} for k, v in (result.get("stages") or {}).items()},
         "links": {"result_json": f"{files}/result.json", "report_docx": f"{files}/report.docx",
+                  "draft_docx": f"{files}/draft.docx",
                   "report_pdf": f"{files}/report.pdf", "karyogram_png": f"{files}/karyogram.png"},
     }

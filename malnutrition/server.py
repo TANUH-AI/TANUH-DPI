@@ -528,6 +528,67 @@ def _report_docx_bytes(r) -> bytes:
     return buf.getvalue()
 
 
+def _draft_docx_bytes(r) -> bytes:
+    """Editable draft for the clinician: blank child and measurement fields, the AI result, sign-off lines."""
+    from docx import Document
+    from docx.shared import RGBColor
+    orange, blank = RGBColor(0xC2, 0x41, 0x0C), "[to be completed]"
+    p = r["prediction"]
+    d = Document()
+
+    def form(rows):
+        t = d.add_table(rows=0, cols=2)
+        t.style = "Table Grid"
+        for k, v in rows:
+            c = t.add_row().cells
+            c[0].text = k
+            if v is None:
+                c[1].paragraphs[0].add_run(blank).font.color.rgb = orange
+            else:
+                c[1].text = str(v)
+
+    def to_fill(label):
+        para = d.add_paragraph()
+        para.add_run(label).bold = True
+        para.add_run(blank).font.color.rgb = orange
+
+    d.add_heading("Child nutrition screening report (DRAFT)", 1)
+    d.add_paragraph().add_run(
+        "DRAFT. Prepared automatically from an AI screening as a starting point. It must be reviewed, completed and "
+        f"signed by a qualified clinician before use. Fields marked {blank} are for the clinician.").font.color.rgb = orange
+    d.add_heading("1. Child details", 2)
+    form([("Name", None), ("Child ID", None), ("Date of birth / age", None), ("Sex", None), ("Centre / place", None),
+          ("Date of assessment", None)])
+    d.add_heading("2. Measurements", 2)
+    form([("Height / length (cm)", None), ("Weight (kg)", None), ("MUAC (cm)", None), ("Head circumference (cm)", None),
+          ("Weight-for-age z-score", None), ("Height-for-age z-score", None)])
+    src = r["inputs"].get("clinical_sources") or {}
+    given = ", ".join(k for k, v in src.items() if v == "entered") or "none"
+    d.add_heading("3. AI screening result", 2)
+    form([("Screening result", f"{p['label']} (screening flag, not a diagnosis)"), ("Confidence", f"{p['confidence']:.1%}"),
+          ("Photos used", ", ".join(r["inputs"]["views"])), ("Measurements given to the AI", given)])
+    d.add_paragraph("Class probabilities: " + ", ".join(f"{x['label']} {x['p']:.1%}" for x in p["probabilities"]) + ".")
+    d.add_heading("4. Clinical assessment", 2)
+    to_fill("Clinician's classification: ")
+    to_fill("Notes: ")
+    d.add_heading("5. Recommendation", 2)
+    if p["flagged"]:
+        d.add_paragraph("Suggested: refer for a full anthropometric assessment (weight, height or length, MUAC) by a "
+                        "qualified clinician.")
+    else:
+        d.add_paragraph("Suggested: no referral indicated by the screening; continue routine growth monitoring. A "
+                        "result that is not flagged does not rule out malnutrition.")
+    to_fill("Recommendation: ")
+    d.add_heading("Sign-off", 2)
+    form([("Assessed by (name, signature, date)", None), ("Reviewed by (name, signature, date)", None)])
+    d.add_heading("Notes from the screening tool", 2)
+    for f in r["flags"] + r["limitations"]:
+        d.add_paragraph(f, style="List Bullet")
+    buf = io.BytesIO()
+    d.save(buf)
+    return buf.getvalue()
+
+
 def _store_copies(sid, r):
     _storage.put(sid, "result.json", _result_json_bytes(r))
     _storage.put(sid, "report.docx", _report_docx_bytes(r))
@@ -542,7 +603,8 @@ def _stream(sid, name):
     if config.SIGNED_URLS == "only":
         raise HTTPException(404, "Not found.")              # downloads are by signed link only
     r = _session(sid)
-    return _file_response(_result_json_bytes(r) if name == "result.json" else _report_docx_bytes(r), name)
+    build = {"result.json": _result_json_bytes, "report.docx": _report_docx_bytes, "draft.docx": _draft_docx_bytes}[name]
+    return _file_response(build(r), name)
 
 
 @app.get("/api/v1/sessions/{sid}/links")
@@ -565,6 +627,11 @@ def result_json(sid: str):
 @app.get("/api/v1/sessions/{sid}/report.docx")
 def report_docx(sid: str):
     return _stream(sid, "report.docx")
+
+
+@app.get("/api/v1/sessions/{sid}/draft.docx")
+def draft_docx(sid: str):
+    return _stream(sid, "draft.docx")
 
 
 @app.delete("/api/v1/sessions/{sid}")

@@ -11,7 +11,7 @@ is accepted and removed, so it works whether or not the load balancer strips it)
   GET    /api/v1/jobs/{id}/links/{name} short-lived signed Cloud Storage URL of a download (the private bucket is never
                                         public; KARYOTYPE_SIGNED_URLS=off (default)|auto|only; 404 when off)
   GET    /api/v1/jobs/{id}/files/{name} the same download through the API (with "only": a redirect to the signed URL)
-                                        names: result.json | report.docx | report.pdf | karyogram.png
+                                        names: result.json | report.docx | draft.docx | report.pdf | karyogram.png
   DELETE /api/v1/jobs/{id}              remove a job and its files now
   GET    /api/v1/health  /status  /stats  /docs    and /metrics
 
@@ -46,7 +46,7 @@ from .util import clean, image_pixels, pack, safe_name, summarize, to_json, unpa
 
 log = logging.getLogger("karyotype.api")
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-FILES = ("result.json", "report.docx", "report.pdf", "karyogram.png")
+FILES = ("result.json", "report.docx", "draft.docx", "report.pdf", "karyogram.png")
 SIGNED_URL_PREFIX = "https://storage.googleapis.com/"      # V4 signed URLs of Cloud Storage; the only redirect target
 EXPIRED = "Job not found or expired. Results are kept for a limited time; upload the image again."
 
@@ -307,6 +307,8 @@ def _render(job_id: str, name: str):
     session = state.load(_stored(job_id, "state.npz"))
     if name == "report.docx":
         return session.docx(), DOCX_MIME, "_karyotype_report.docx", "attachment"
+    if name == "draft.docx":
+        return session.draft_docx(), DOCX_MIME, "_karyotype_draft_report.docx", "attachment"
     if name == "report.pdf":
         return session.pdf(), "application/pdf", "_karyotype_report.pdf", "attachment"
     return session.karyogram_png(), "image/png", "_karyogram.png", "inline"
@@ -334,7 +336,7 @@ def _signed(job_id: str, name: str) -> Dict[str, Any]:
 
 @api.get("/jobs/{job_id}/links/{name}", tags=["downloads"], summary="Signed, short-lived download URL",
          description="Returns `{url, expires_in, filename}`. The URL points to the private bucket and stops working "
-                     "after `expires_in` seconds. Names: result.json, report.docx, report.pdf, karyogram.png.")
+                     "after `expires_in` seconds. Names: result.json, report.docx, draft.docx, report.pdf, karyogram.png.")
 def job_link(job_id: str, name: str, claims: Dict[str, Any] = Depends(require_bearer)):
     _complete(job_id, claims)
     if name not in FILES:
@@ -342,7 +344,7 @@ def job_link(job_id: str, name: str, claims: Dict[str, Any] = Depends(require_be
     return jok(_signed(job_id, name))
 
 
-@api.get("/jobs/{job_id}/files/{name}", tags=["downloads"], summary="result.json, report.docx, report.pdf, karyogram.png")
+@api.get("/jobs/{job_id}/files/{name}", tags=["downloads"], summary="result.json, report.docx, draft.docx, report.pdf, karyogram.png")
 def job_file(job_id: str, name: str, claims: Dict[str, Any] = Depends(require_bearer)):
     job = _complete(job_id, claims)
     if name not in FILES:

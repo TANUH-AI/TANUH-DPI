@@ -18,7 +18,7 @@ from . import config
 log = logging.getLogger("karyotype.storage")
 JOB_ID = re.compile(r"^[0-9a-f]{32}\Z")                 # \Z, not $: "$" would also accept a trailing newline
 NAMES = ("input", "state.npz", "result.json.gz",
-         "result.json", "report.docx", "report.pdf", "karyogram.png")      # the last four: copies behind signed URLs
+         "result.json", "report.docx", "draft.docx", "report.pdf", "karyogram.png")      # the last five: copies behind signed URLs
 CLOUD_SCOPE = "https://www.googleapis.com/auth/cloud-platform"
 
 

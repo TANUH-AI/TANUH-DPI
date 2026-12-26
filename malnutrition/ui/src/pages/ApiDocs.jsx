@@ -28,6 +28,7 @@ print(r.json()["prediction"])`}</pre>
       <h3>4. Downloads, status</h3>
       <pre className="code">{`curl -O -J ${B}/sessions/<session_id>/result.json
 curl -O -J ${B}/sessions/<session_id>/report.docx     # Word report (same as the website)
+curl -O -J ${B}/sessions/<session_id>/draft.docx      # editable draft report
 curl -X DELETE ${B}/sessions/<session_id>
 curl ${B}/status        # models, limits, clinical column order
 curl ${B}/health        # liveness`}</pre>

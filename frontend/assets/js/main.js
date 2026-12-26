@@ -276,7 +276,7 @@
         Karyotype:    { base: '/karyoai/',       host: 'karyoai-host',       apiSubTab: 'karyo-api' },
         Balasuraksha: { base: '/balasuraksha/',  host: 'balasuraksha-host',  apiSubTab: 'balasuraksha-api', config: 'config.js' },
     };
-    const REACT_APP_BUILD = '20261225';   // change when the apps are rebuilt, to skip cached copies of embed.js
+    const REACT_APP_BUILD = '20261226';   // change when the apps are rebuilt, to skip cached copies of embed.js
 
     function loadClassicScript(src) {
         return new Promise((resolve, reject) => {

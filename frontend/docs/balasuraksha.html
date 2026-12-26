@@ -55,7 +55,7 @@
                 <ul>
                     <li><code>POST /malnutrition/api/v1/analyze</code> (multipart fields <code>front</code>, <code>right</code>, <code>left</code>, <code>back</code>, optional <code>clinical</code> as JSON) returns the result and a <code>session_id</code></li>
                     <li><code>GET /malnutrition/api/v1/sessions/{session_id}/result.json</code>: the result without photos or clinical values</li>
-                    <li><code>GET /malnutrition/api/v1/sessions/{session_id}/report.docx</code>: the Word report</li>
+                    <li><code>GET /malnutrition/api/v1/sessions/{session_id}/report.docx</code>: the Word report; <code>draft.docx</code>: an editable draft report</li>
                     <li><code>DELETE /malnutrition/api/v1/sessions/{session_id}</code>: remove the result now</li>
                     <li><code>GET /malnutrition/api/v1/status</code> and <code>/health</code>: models, limits, liveness</li>
                 </ul>

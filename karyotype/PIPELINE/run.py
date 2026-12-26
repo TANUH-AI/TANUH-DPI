@@ -27,6 +27,7 @@ from .models import (portal, registry, resolve, sha256, PipelineError, InvalidIm
 from .morphology import centreline
 from .pairing import engine
 from .report import docx as docx_report
+from .report import draft as draft_report
 from .report import pdf as pdf_report
 from .segmentation import instances
 
@@ -396,6 +397,9 @@ class Session:
 
     def docx(self):
         return docx_report.build(self.result, self._images)
+
+    def draft_docx(self):
+        return draft_report.build(self.result, self._images)
 
     def karyogram_png(self):
         b = io.BytesIO()
