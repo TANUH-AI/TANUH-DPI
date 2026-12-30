@@ -1166,7 +1166,7 @@ gs://tanuh-bcd-bucket/
 | | `GCS_BUCKET` | `tanuh-bcd-bucket` | pdf2abdm, pdf2nhcx, privacy_filter |
 | | `GCS_CREDENTIALS_JSON` | — | GCS-specific SA |
 | | `PROJECT_ID` / `LLM_PROJECT_ID` | `bcd-prototypes` | Vertex AI |
-| | `LLM_LOCATION` | `us-central1` | Vertex AI |
+| | `LLM_LOCATION` | `global` | Vertex AI |
 | | `LLM_MODEL` | `gemma-4-26b-a4b-it-maas` | pdf2abdm, pdf2nhcx |
 | **Auth** | `ABDM_SECRET_KEY` | — | pdf2abdm |
 | | `NHCX_SECRET_KEY` | — | pdf2nhcx |
