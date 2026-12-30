@@ -18,17 +18,17 @@ export default function Analyze({ stageNames, status, refreshStatus, go }) {
   }, []);
 
   const host = useContext(HostContext);
-  useEffect(() => {          // one-screen mode (see style.css, body.ws) while results are shown
-    (host || document.body).classList.toggle('ws', !!R);
-    return () => (host || document.body).classList.remove('ws');
-  }, [R]);
+  useEffect(() => {          // bring a new result into view below the notes
+    const el = sid && ((host && host.shadowRoot) || document).getElementById('results');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [sid]);
   useEffect(() => { (host || document.body).classList.toggle('busy', busy && !!R); }, [busy, R]);
 
   const onAnalyze = async req => {
     setError(''); setBusy(true);
     try {
       const j = await analyze(req);
-      setR(j); setSid(j.session_id); setSel(j.inputs.views[0]); window.scrollTo(0, 0);
+      setR(j); setSid(j.session_id); setSel(j.inputs.views[0]);
     } catch (e) { setError(netMessage(e)); } finally { setBusy(false); refreshStatus(); }
   };
   const newAnalysis = () => { setR(null); setSid(null); setSel(null); window.scrollTo(0, 0); };

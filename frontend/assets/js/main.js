@@ -276,7 +276,7 @@
         Karyotype:    { base: '/karyoai/',       host: 'karyoai-host',       apiSubTab: 'karyo-api' },
         Balasuraksha: { base: '/balasuraksha/',  host: 'balasuraksha-host',  apiSubTab: 'balasuraksha-api', config: 'config.js' },
     };
-    const REACT_APP_BUILD = '20261226';   // change when the apps are rebuilt, to skip cached copies of embed.js
+    const REACT_APP_BUILD = '20261230';   // change when the apps are rebuilt, to skip cached copies of embed.js
 
     function loadClassicScript(src) {
         return new Promise((resolve, reject) => {
@@ -450,7 +450,7 @@
                     console.error(`Failed to load doc tab ${tabId}: ${response.status}`);
                 }
             } else {
-                const response = await fetch(`tabs/${fileName}.html?v=21`);
+                const response = await fetch(`tabs/${fileName}.html?v=22`);
                 if (response.ok) {
                     el.innerHTML = await response.text();
                 } else {

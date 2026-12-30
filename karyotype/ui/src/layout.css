@@ -152,17 +152,6 @@ ul.mcp-lim{margin:0;padding-left:18px;font-size:14px;line-height:1.55}ul.mcp-lim
 .guide ol,.guide ul{margin:6px 0 0;padding-left:20px}
 .sp{height:6px}
 
-/* keep the one-screen review layout wide and tidy */
-:host(.ws) .site-footer{display:none}
-:host(.ws) main.wrap.page{max-width:1760px;padding:0 20px}
-:host(.ws) .backbar{margin-top:8px}:host(.ws) .back-home{padding:4px 10px 4px 8px;font-size:12.5px}
-:host(.ws) .backbar+.svc-tabs{margin-top:6px}
-:host(.ws) .svc-tabs{margin-top:8px;padding:4px 8px}
-:host(.ws) .svc-h,:host(.ws) .svc-sub{display:none}
-/* next to the results the box keeps only its Disclosures line, as one slim strip */
-:host(.ws) .nbox{flex:none;margin:8px 0 0;padding:4px 12px;font-size:12px;line-height:1.5}
-:host(.ws) .nbox>div:not(.drow){display:none}
-:host(.ws) .nbox .ico{margin-top:2px}
 
 @media (max-width:900px){.btns{flex-wrap:wrap}.hero{grid-template-columns:1fr}.caps{grid-template-columns:1fr 1fr}.steps,.lims{grid-template-columns:1fr}
   .site-footer .fin{grid-template-columns:1fr 1fr}main.wrap.page{padding:0 16px}.upload-row{flex-direction:column;align-items:stretch}.upload-row .drop{flex-basis:auto}.help{flex-direction:column;align-items:flex-start}}

@@ -11,7 +11,7 @@
 .drop.vt .vx{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
 .drop.vt .vx:hover{border-color:var(--bad);color:var(--bad)}
 .vhint{font-size:13px;margin:10px 0 4px}
-.up.flat .opt{margin:14px 0 0}
+.up.flat .opt{margin:14px 0 0;display:flex;align-items:center;gap:8px}
 .up.flat .opt select{max-width:100%;font-size:13px;padding:7px 10px}
 .clin{margin-top:6px}
 .cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
