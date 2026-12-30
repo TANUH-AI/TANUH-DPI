@@ -53,7 +53,7 @@ class Settings(BaseSettings):
 
     # ── LLM Inference (Vertex AI MaaS) ────────────────────────────────────────
     llm_project_id: str = "proj-dpi-shared"
-    llm_location: str = "us-central1"
+    llm_location: str = "global"
     llm_model: str = "publishers/google/models/gemma-4-26b-a4b-it-maas"
     llm_credentials_json: str = "gcp-service-account.json"
 
