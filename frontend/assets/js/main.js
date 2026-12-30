@@ -450,7 +450,7 @@
                     console.error(`Failed to load doc tab ${tabId}: ${response.status}`);
                 }
             } else {
-                const response = await fetch(`tabs/${fileName}.html?v=21`);
+                const response = await fetch(`tabs/${fileName}.html?v=22`);
                 if (response.ok) {
                     el.innerHTML = await response.text();
                 } else {

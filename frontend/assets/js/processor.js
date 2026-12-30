@@ -731,8 +731,8 @@
 
     function CT_buildReportCheckerFormData(scanFile, reportFile) {
         const formData = new FormData();
-        formData.append('image', scanFile, scanFile.name);
-        formData.append('report', reportFile, reportFile.name);
+        formData.append('scan_file', scanFile, scanFile.name);
+        formData.append('report_file', reportFile, reportFile.name);
         return formData;
     }
 
