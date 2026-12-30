@@ -19,17 +19,17 @@ export default function Analyze({ stageNames, refreshStatus, go }) {
   }, []);
 
   const host = useContext(HostContext);
-  useEffect(() => {          // one-screen mode (see style.css, body.ws) while results are shown
-    (host || document.body).classList.toggle('ws', !!R);
-    return () => (host || document.body).classList.remove('ws');
-  }, [R]);
+  useEffect(() => {          // bring a new result into view below the notes
+    const el = sid && ((host && host.shadowRoot) || document).getElementById('results');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [sid]);
   useEffect(() => { (host || document.body).classList.toggle('busy', busy && !!R); (host || document.body).classList.toggle('expired', !!expired); }, [busy, R, expired]);
 
   const onAnalyze = async file => {
     setError(''); setBusy(true); setPhase('uploading');
     try {
       const j = await analyze(file, setPhase);
-      setR(j); setSid(j.session_id); setSel(null); setExpired(null); window.scrollTo(0, 0);
+      setR(j); setSid(j.session_id); setSel(null); setExpired(null);
     } catch (e) { setError(netMessage(e)); } finally { setBusy(false); refreshStatus(); }
   };
 

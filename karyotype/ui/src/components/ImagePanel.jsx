@@ -73,7 +73,7 @@ export default function ImagePanel({ R, sel, view, setView, onSelect, imgRef, on
   return (
     <section className="card">
       <div className="ch"><h2>Images</h2>
-        <div className="seg" role="tablist" aria-label="Image view">
+        <div className="seg full" role="tablist" aria-label="Image view">
           {[['detected', 'Detection (bounding boxes)'], ['masks', maskBtn], ['classified', 'Classification']].map(([v, t]) =>
             <button key={v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>{t}</button>)}
         </div></div>
