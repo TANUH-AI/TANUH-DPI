@@ -1,5 +1,5 @@
 // Client of the KaryoAI service: submit an image, poll the job, read the result. Same endpoints as the "API" page.
-import { API_BASE } from './config.js';
+import { API_BASE, DESKTOP } from './config.js';
 
 const POLL_MS = 1500;
 const GIVE_UP_MS = 15 * 60 * 1000;
@@ -78,9 +78,16 @@ function countUsage() {
   } catch { /* never block the analysis */ }
 }
 
+// Desktop window: the app shows the system's Save dialog. Without a window (browser mode) this is an ordinary download.
+async function saveWithDialog(path, fallbackName) {
+  const saved = await window.pywebview.api.save(path, fallbackName);
+  if (saved && saved.error) throw new ApiError(saved.error, saved.status);
+}
+
 // Downloads are streamed by the API (/files). Only when the server says it offers signed links is a short-lived signed
 // URL to the private bucket tried first; if signing fails, the file is streamed by the API instead.
 export async function downloadFile(id, what, fallbackName) {
+  if (DESKTOP && window.pywebview) return saveWithDialog(`${API_BASE}/jobs/${id}/files/${what}`, fallbackName);
   if (signedLinks) {
     const link = await request(`/jobs/${id}/links/${what}`);
     if (link.ok) {

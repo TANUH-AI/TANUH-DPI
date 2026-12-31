@@ -617,10 +617,11 @@
                     <h3>Offline Local Client</h3>
                 </div>
                 <p>Offline software download for all OS (Windows, Mac, Linux) where you can do the services you are
-                    interested in local. Click the service links below to view local commands.</p>
+                    interested in local. Click the service links below to view local commands.
+                    KaryoAI and Balsuraksha are desktop apps that need an internet connection.</p>
                 <ul class="access-links-grid">
                     <li class="access-link-item">
-                        <a href="#" onclick="directLaunchService('PDF2FHIR', 'clinical-local'); return false;">
+                        <a href="#" onclick="directLaunchService('PDF2FHIR', 'clinical-runlocally'); return false;">
                             <i class="fas fa-file-medical"></i> Clinical Document
                         </a>
                     </li>
@@ -638,6 +639,16 @@
                     <li class="access-link-item">
                         <a href="#" onclick="directLaunchService('PrivacyFilter', 'pf-sub-runlocally'); return false;">
                             <i class="fas fa-user-shield"></i> Privacy Filter
+                        </a>
+                    </li>
+                    <li class="access-link-item">
+                        <a href="#" onclick="directLaunchService('Karyotype', 'karyo-runlocally'); return false;">
+                            <i class="fas fa-dna"></i> KaryoAI
+                        </a>
+                    </li>
+                    <li class="access-link-item">
+                        <a href="#" onclick="directLaunchService('Balasuraksha', 'balasuraksha-runlocally'); return false;">
+                            <i class="fas fa-child"></i> Balsuraksha
                         </a>
                     </li>
                 </ul>

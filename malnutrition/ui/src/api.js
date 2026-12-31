@@ -1,5 +1,5 @@
 // Thin client for the Balsuraksha (child malnutrition screening) REST API (/api/v1). The same endpoints are documented on the "API" page.
-import { API_BASE } from './config.js';
+import { API_BASE, DESKTOP } from './config.js';
 
 // same origin: the platform's load balancer sends /malnutrition/ to the Balsuraksha service
 const url = p => API_BASE + '/api/v1' + p;
@@ -52,9 +52,16 @@ function saveAs(href, name) {
   document.body.appendChild(a); a.click(); a.remove();
 }
 
+// Desktop window: the app shows the system's Save dialog. Without a window (browser mode) this is an ordinary download.
+async function saveWithDialog(path, fallbackName) {
+  const saved = await window.pywebview.api.save(path, fallbackName);
+  if (saved && saved.error) throw new ApiError(saved.error, saved.status);
+}
+
 /** Downloads leave the private bucket as short-lived signed links when the server offers them (mode auto/only);
  *  otherwise the API streams the file. Photos and clinical values are never part of a download. */
 export async function downloadFile(sid, what, fallbackName) {
+  if (DESKTOP && window.pywebview) return saveWithDialog(url(`/sessions/${sid}/${what}`), fallbackName);
   if (downloadMode !== 'off') {
     const l = await fetch(url(`/sessions/${sid}/links`), { cache: 'no-store' });
     if (l.ok) { const j = await l.json(); const u = j[what.replace('.', '_')]; if (u) return saveAs(u); }

@@ -9,6 +9,7 @@ import layoutCss from './layout.css?inline';
 // cannot touch the app. Returns { go(route), unmount() }.
 //   opts.embedded (default true): shown inside the platform page (no footer, route kept in state, not in the URL hash)
 //   opts.route: page to open first
+//   opts.openDocs: called instead of showing the in-app user guide
 export function mount(host, opts = {}) {
   const embedded = opts.embedded !== false;
   const shadow = host.shadowRoot || host.attachShadow({ mode: 'open' });
@@ -20,6 +21,6 @@ export function mount(host, opts = {}) {
   shadow.append(style, el);
   const ctl = { initial: opts.route || null, go: null };
   const root = createRoot(el);
-  root.render(<App embedded={embedded} host={host} ctl={ctl} />);
+  root.render(<App embedded={embedded} host={host} ctl={ctl} openDocs={opts.openDocs || null} />);
   return { go: r => { if (ctl.go) ctl.go(r); else ctl.initial = r; }, unmount: () => root.unmount() };
 }

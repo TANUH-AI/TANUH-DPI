@@ -1,5 +1,6 @@
 import React from 'react';
 import Icon from '../components/Icons.jsx';
+import { DESKTOP } from '../config.js';
 
 const CAPS = [
   ['t', 'scan', 'Chromosome Detection', 'A trained YOLOv8 detector draws one box per chromosome on the metaphase spread, with instance masks for each.'],
@@ -25,7 +26,7 @@ export default function Home({ go }) {
           <div className="btns">
             <button className="btn p" onClick={() => go('analyze')}><Icon name="rocket" size={16} />Launch Interactive Service</button>
             <button className="btn" onClick={() => go('guide')}><Icon name="book" size={16} />Read User Guide</button>
-            <button className="btn" onClick={() => go('api')}><Icon name="code" size={16} />API Access</button>
+            {!DESKTOP && <a className="btn" href="https://github.com/TANUH-AI/TANUH-DPI/tree/main/karyotype" target="_blank" rel="noopener noreferrer"><Icon name="github" size={16} />Github</a>}
           </div>
         </div>
         <div className="demo" aria-hidden="true">

@@ -5,3 +5,5 @@ export const API_BASE = String(c.apiBase || '/malnutrition').replace(/\/+$/, '')
 export const API_ORIGIN = typeof window !== 'undefined' ? new URL(API_BASE, window.location.origin).href.replace(/\/+$/, '') : API_BASE;
 export const MAX_MB = 25;
 export const LOGO = (typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env.BASE_URL : './') + 'tanuh_logo.png';
+// Set by the desktop app (desktop/launcher.py): no API and download pages, downloads through a Save dialog.
+export const DESKTOP = typeof window !== 'undefined' && window.TANUH_DESKTOP === true;
