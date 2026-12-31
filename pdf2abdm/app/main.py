@@ -672,17 +672,13 @@ async def validate_fhir(request: Request):
 @app.get("/downloads/{filename}", tags=["Downloads"],
          summary="Download a desktop executable")
 def download_executable(filename: str):
-    """Serve executable from local disk (mounted from /opt/downloads on host); KaryoAI and Balsuraksha apps: redirect to
-    a short-lived signed URL of the private bucket."""
-    from common.downloads import get_local_path, get_signed_url, ALLOWED_FILES
-    from fastapi.responses import FileResponse, RedirectResponse
+    """Serve executable from local disk (mounted from /opt/downloads on host); KaryoAI and Balsuraksha apps that are
+    not there are fetched from the private bucket first."""
+    from common.downloads import get_local_path, ALLOWED_FILES
+    from fastapi.responses import FileResponse
 
     if filename not in ALLOWED_FILES:
         return JSONResponse(status_code=404, content={"detail": "File not found"})
-
-    signed_url = get_signed_url(filename)
-    if signed_url:
-        return RedirectResponse(signed_url, status_code=302, headers={"Cache-Control": "no-store"})
 
     path = get_local_path(filename)
     if path is None:

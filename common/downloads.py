@@ -5,28 +5,28 @@ Executables are copied from GCS to /opt/downloads/ once at VM boot
 (see deploy/bootstrap-vm.sh). The container mounts this as /app/downloads/.
 Files are served directly from disk — no GCS egress, no signed URLs, instant.
 
-The KaryoAI and Balsuraksha apps (SIGNED_FILES) stay in the private bucket and are handed out as short-lived V4 signed
-URLs, so a new build needs no copy to the VMs. If the bucket cannot be read or the VM's account may not sign (it needs
-Service Account Token Creator on itself), a copy on the local disk is used, as for the other files.
+The KaryoAI and Balsuraksha apps (BUCKET_APPS) may be missing there, because VMs that already have files do not copy new
+ones. The server then fetches the app from the private bucket once, with the VM's own account, keeps the copy in its
+temporary folder and serves it like the other files.
 """
 import logging
 import os
+import tempfile
 import threading
 import time
-from datetime import timedelta
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
 LOCAL_DIR = Path(os.getenv("DOWNLOADS_LOCAL_DIR", "/app/downloads"))
 
-# Private bucket folder of SIGNED_FILES; an empty DESKTOP_APPS_BUCKET switches signed URLs off.
+# Private bucket folder of BUCKET_APPS; an empty DESKTOP_APPS_BUCKET switches it off.
 APPS_BUCKET = os.getenv("DESKTOP_APPS_BUCKET", "dpi-transient-processing").strip()
 APPS_PREFIX = os.getenv("DESKTOP_APPS_PREFIX", "downloads").strip("/")
-SIGNED_URL_SECONDS = 600
+CACHE_DIR = Path(tempfile.gettempdir()) / "desktop-apps"
 CACHE_SECONDS = 300             # how long the bucket listing, or a failure, is remembered
 
-SIGNED_FILES = {
+BUCKET_APPS = {
     "KaryoAI-windows-x86_64.zip",
     "KaryoAI-linux-x86_64.zip",
     "KaryoAI-macos-arm64.zip",
@@ -35,7 +35,7 @@ SIGNED_FILES = {
     "Balsuraksha-macos-arm64.zip",
 }
 
-ALLOWED_FILES = SIGNED_FILES | {
+ALLOWED_FILES = BUCKET_APPS | {
     # Clinical (ABDM) + Insurance (NHCX)
     "nhcx-extract-linux-x86_64.zip",
     "nhcx-extract-linux-aarch64.zip",
@@ -54,10 +54,9 @@ ALLOWED_FILES = SIGNED_FILES | {
 }
 
 
-_lock = threading.Lock()
-_client = _credentials = None
-_sizes, _sizes_until = {}, 0.0
-_no_signing_until = 0.0
+_list_lock, _fetch_lock = threading.Lock(), threading.Lock()
+_client = None
+_apps, _apps_until = {}, 0.0
 
 
 def _bucket():
@@ -68,72 +67,69 @@ def _bucket():
     return _client.bucket(APPS_BUCKET)
 
 
-def _apps_in_bucket() -> dict[str, int]:
-    """{file name: size} of the apps in the bucket; empty when it cannot be read."""
-    global _sizes, _sizes_until
+def _apps_in_bucket() -> dict:
+    """{file name: blob} of the apps in the bucket; empty when it cannot be read."""
+    global _apps, _apps_until
     if not APPS_BUCKET:
         return {}
-    with _lock:
-        if time.monotonic() >= _sizes_until:
+    with _list_lock:
+        if time.monotonic() >= _apps_until:
             try:
-                found = {b.name.rsplit("/", 1)[-1]: b.size for b in _bucket().list_blobs(prefix=f"{APPS_PREFIX}/", timeout=10)}
-                _sizes = {name: size for name, size in found.items() if name in SIGNED_FILES}
+                found = {b.name.rsplit("/", 1)[-1]: b for b in _bucket().list_blobs(prefix=f"{APPS_PREFIX}/", timeout=10)}
+                _apps = {name: blob for name, blob in found.items() if name in BUCKET_APPS}
             except Exception as exc:
                 logger.warning("desktop apps: cannot list the bucket (%s)", type(exc).__name__)
-                _sizes = {}
-            _sizes_until = time.monotonic() + CACHE_SECONDS
-        return dict(_sizes)
+                _apps = {}
+            _apps_until = time.monotonic() + CACHE_SECONDS
+        return dict(_apps)
 
 
-def _signing_args() -> dict:
-    """On a VM the attached service account signs through the IAM signBlob API (no key file)."""
-    global _credentials
-    import google.auth
-    from google.auth import credentials as ga_credentials
-    from google.auth.transport.requests import Request
-    if _credentials is None:
-        _credentials, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
-    if isinstance(_credentials, ga_credentials.Signing):
-        return {}
-    if not _credentials.valid:
-        _credentials.refresh(Request())
-    return {"service_account_email": _credentials.service_account_email, "access_token": _credentials.token}
-
-
-def get_signed_url(filename: str) -> str | None:
-    """Short-lived URL of a desktop app in the private bucket, or None (not there, or this server cannot sign)."""
-    global _no_signing_until
-    if filename not in SIGNED_FILES or time.monotonic() < _no_signing_until or filename not in _apps_in_bucket():
+def _fetch_app(name: str) -> Path | None:
+    """The app's copy in CACHE_DIR, fetched from the bucket if this version is not there yet."""
+    blob = _apps_in_bucket().get(name)
+    if blob is None:
         return None
-    try:
-        return _bucket().blob(f"{APPS_PREFIX}/{filename}").generate_signed_url(
-            version="v4", method="GET", expiration=timedelta(seconds=SIGNED_URL_SECONDS),
-            response_disposition=f'attachment; filename="{filename}"', response_type="application/zip", **_signing_args())
-    except Exception as exc:
-        logger.warning("desktop apps: cannot sign a download URL (%s)", type(exc).__name__)
-        _no_signing_until = time.monotonic() + CACHE_SECONDS
-        return None
+    path = CACHE_DIR / f"{blob.generation}-{name}"
+    with _fetch_lock:
+        if path.is_file():
+            return path
+        tmp = None
+        try:
+            CACHE_DIR.mkdir(parents=True, exist_ok=True)
+            handle, tmp_name = tempfile.mkstemp(dir=CACHE_DIR, suffix=".part")      # the server runs several processes
+            os.close(handle)
+            tmp = Path(tmp_name)
+            blob.download_to_filename(str(tmp))
+            os.replace(tmp, path)
+            for old in CACHE_DIR.glob(f"*-{name}"):
+                if old != path:
+                    old.unlink(missing_ok=True)
+            return path
+        except Exception as exc:
+            logger.warning("desktop apps: cannot fetch %s (%s)", name, type(exc).__name__)
+            return path if path.is_file() else None
+        finally:
+            if tmp is not None:
+                tmp.unlink(missing_ok=True)
 
 
 def get_local_path(filename: str) -> Path | None:
-    """Return the local path if the file exists on disk, else None."""
-    if filename not in ALLOWED_FILES:
+    """Return the path of a known file on this server, else None."""
+    name = next((known for known in ALLOWED_FILES if known == filename), None)      # never build a path from user input
+    if name is None:
         return None
-    path = LOCAL_DIR / filename
+    path = LOCAL_DIR / name
     if path.is_file():
         return path
-    return None
+    return _fetch_app(name) if name in BUCKET_APPS else None
 
 
 def list_available_downloads() -> list[dict]:
     """List the executables this server can hand out."""
-    sizes = {}
-    for filename in ALLOWED_FILES:
-        path = LOCAL_DIR / filename
+    sizes = {name: blob.size for name, blob in _apps_in_bucket().items()}
+    for name in ALLOWED_FILES:
+        path = LOCAL_DIR / name
         if path.is_file():
-            sizes[filename] = path.stat().st_size
-    for filename, size in _apps_in_bucket().items():
-        if get_signed_url(filename):
-            sizes[filename] = size
+            sizes[name] = path.stat().st_size
     return [{"filename": name, "size_mb": round(size / (1024 * 1024), 1), "url": f"/downloads/{name}"}
             for name, size in sorted(sizes.items())]

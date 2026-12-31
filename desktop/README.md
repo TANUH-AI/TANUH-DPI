@@ -29,10 +29,10 @@ Or run the workflow "Build KaryoAI and Balsuraksha desktop apps" and download it
 ## Publish
 
 1. Copy the zips to `gs://dpi-transient-processing/downloads/` (names as in `common/downloads.py`).
-2. `GET /downloads/<name>` (pdf2abdm) answers with a redirect to a signed URL of that private bucket, valid for 10 minutes
-   (`common/downloads.py`; `DESKTOP_APPS_BUCKET` / `DESKTOP_APPS_PREFIX` select another place, an empty bucket switches it
-   off). The VM's account needs read access to the bucket and Service Account Token Creator on itself.
-3. If it cannot sign, a copy in `/opt/downloads` on the VM is served. VMs that already have files there do not fetch new ones.
+2. `GET /downloads/<name>` (pdf2abdm) serves the copy in `/opt/downloads` on the VM. If it is not there, the server fetches
+   the file from that private bucket once and keeps it in its temporary folder (`common/downloads.py`). The VM's account
+   needs read access to the bucket, which it has. `DESKTOP_APPS_BUCKET` / `DESKTOP_APPS_PREFIX` select another place.
+3. A new build in the bucket is picked up within 5 minutes, unless `/opt/downloads` holds a copy: replace that one too.
 4. The Run Locally page shows "Not available yet" for every file the server cannot hand out. It looks again every 5 minutes.
 
 ## How it behaves
