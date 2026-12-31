@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { getStatus, netMessage } from './api.js';
+import { DESKTOP } from './config.js';
 import { HostContext } from './host.js';
 import { MODE_LABEL, STAGES, STAGE_LABEL } from './constants.js';
 import Icon from './components/Icons.jsx';
@@ -9,8 +10,9 @@ import About from './pages/About.jsx';
 import Guide from './pages/Guide.jsx';
 import Home from './pages/Home.jsx';
 import ModelCards from './pages/ModelCards.jsx';
+import RunLocally from './pages/RunLocally.jsx';
 
-const ROUTES = ['home', 'analyze', 'guide', 'api', 'about', 'models'];
+const ROUTES = ['home', 'analyze', 'guide', 'local', 'api', 'about', 'models'].filter(r => !DESKTOP || !['local', 'api'].includes(r));
 const readRoute = () => { const h = window.location.hash.replace(/^#\/?/, ''); return ROUTES.includes(h) ? h : 'home'; };
 
 function useStatus() {
@@ -22,14 +24,15 @@ function useStatus() {
 
 // embedded: shown inside the platform page (no footer, route kept in state, so the page's own address and hash stay untouched).
 // Otherwise the app is a page of its own and the route is the URL hash.
-export default function App({ embedded = false, host = null, ctl = null }) {
+export default function App({ embedded = false, host = null, ctl = null, openDocs = null }) {
   const [route, setRoute] = useState(() => (embedded ? ((ctl && ROUTES.includes(ctl.initial) && ctl.initial) || 'home') : readRoute()));
   const { s, err, refresh } = useStatus();
   useEffect(() => {
     if (embedded) return undefined;
     const f = () => setRoute(readRoute()); window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f);
   }, [embedded]);
-  const go = r => { if (embedded) setRoute(r); else window.location.hash = '/' + r; window.scrollTo(0, 0); };
+  // Inside the platform page the user guide is the platform's documentation page, as for the other services.
+  const go = r => { if (r === 'guide' && openDocs) { openDocs(); return; } if (embedded) setRoute(r); else window.location.hash = '/' + r; window.scrollTo(0, 0); };
   useEffect(() => { if (ctl) { ctl.go = r => { if (ROUTES.includes(r)) go(r); }; } });
 
   const st = (s && s.stages) || {}, info = (s && s.pipeline) || {};
@@ -43,7 +46,7 @@ export default function App({ embedded = false, host = null, ctl = null }) {
   else if (vals.some(v => v && v.mode === 'demo')) { pill = 'DEMO MODE'; cls = 'demo-m'; }
   const names = STAGES.concat(Object.keys(st).filter(k => !STAGES.includes(k))).filter(k => st[k]);
   const pillTip = err || names.map(k => `${STAGE_LABEL[k] || k}: ${st[k].mode || '?'} (${st[k].state || '?'})${st[k].model ? ' - ' + st[k].model : ''}`).join('\n');
-  const isService = ['analyze', 'guide', 'api'].includes(route);
+  const isService = ['analyze', 'guide', 'local', 'api'].includes(route);
 
   return (
     <HostContext.Provider value={host}>
@@ -56,8 +59,8 @@ export default function App({ embedded = false, host = null, ctl = null }) {
         {isService && (
           <div className="svc-tabs" role="tablist">
             <button role="tab" className={`tab ${route === 'analyze' ? 'on' : ''}`} onClick={() => go('analyze')}><Icon name="child" size={16} />Balsuraksha</button>
-            <button role="tab" className={`tab ${route === 'guide' ? 'on' : ''}`} onClick={() => go('guide')}><Icon name="book" size={16} />User Guide</button>
-            <button role="tab" className={`tab ${route === 'api' ? 'on' : ''}`} onClick={() => go('api')}><Icon name="code" size={16} />API Access</button>
+            {!DESKTOP && <button role="tab" className={`tab ${route === 'api' ? 'on' : ''}`} onClick={() => go('api')}><Icon name="code" size={16} />API Access</button>}
+            {!DESKTOP && <button role="tab" className={`tab ${route === 'local' ? 'on' : ''}`} onClick={() => go('local')}><Icon name="save" size={16} />Run Locally</button>}
             <span className={`pill ${cls}`} title={pillTip}>{pill}</span>
           </div>
         )}
@@ -74,6 +77,7 @@ export default function App({ embedded = false, host = null, ctl = null }) {
         {route === 'analyze' && <Analyze stageNames={names} status={s} refreshStatus={refresh} go={go} />}
         {route === 'models' && <ModelCards />}
         {route === 'guide' && <Guide go={go} />}
+        {route === 'local' && <RunLocally go={go} />}
         {route === 'api' && <ApiDocs />}
         {route === 'about' && <About go={go} />}
       </main>
@@ -82,7 +86,7 @@ export default function App({ embedded = false, host = null, ctl = null }) {
         <div><img src="tanuh_logo.png" alt="TANUH" />
           <p>Balsuraksha is an AI-assisted child malnutrition screening prototype built for the TANUH Digital Public Infrastructure. Not a diagnostic device: every result is a screening flag that needs review by a qualified clinician.</p></div>
         <div><h4>Services</h4><ul><li><a href="#/analyze" onClick={e => { e.preventDefault(); go('analyze'); }}>Balsuraksha</a></li>
-          <li><a href="#/api" onClick={e => { e.preventDefault(); go('api'); }}>API Access</a></li></ul></div>
+          {!DESKTOP && <li><a href="#/api" onClick={e => { e.preventDefault(); go('api'); }}>API Access</a></li>}</ul></div>
         <div><h4>Resources</h4><ul><li><a href="#/guide" onClick={e => { e.preventDefault(); go('guide'); }}>User Guide</a></li>
           <li><a href="#/models" onClick={e => { e.preventDefault(); go('models'); }}>Model Cards</a></li></ul></div>
         <div><h4>Organisation</h4><ul><li><a href="#/about" onClick={e => { e.preventDefault(); go('about'); }}>About Balsuraksha</a></li></ul></div>

@@ -1,0 +1,7 @@
+.build/
+dist/
+__pycache__/
+*.ico
+*.icns
+# the repository ignores *.spec
+!app.spec

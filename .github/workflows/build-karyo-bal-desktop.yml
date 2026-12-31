@@ -1,0 +1,68 @@
+name: Build KaryoAI and Balsuraksha desktop apps
+
+# Manual only. The apps contain the pages and a small launcher, no model files and no secrets: the analysis runs on the
+# server behind dpi.tanuh.ai. Download the zips from the run's artifacts, test them, then copy them to the downloads bucket.
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: App to build
+        type: choice
+        options: [balsuraksha, karyoai]
+
+permissions:
+  contents: read
+
+env:
+  APP: ${{ inputs.app }}
+  UI: ${{ inputs.app == 'karyoai' && 'karyotype/ui' || 'malnutrition/ui' }}
+
+jobs:
+  build:
+    name: ${{ matrix.system }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: windows, os: windows-latest }
+          - { system: linux, os: ubuntu-22.04 }
+          - { system: macos, os: macos-latest }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build and self-test (Windows)
+        if: matrix.system == 'windows'
+        shell: powershell
+        run: ./desktop/build_windows.ps1 $env:APP
+
+      - name: Build and self-test (Linux)
+        if: matrix.system == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libnss3 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 \
+            libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 libxcb-randr0 libxcb-render-util0 libxcb-image0 \
+            libxcomposite1 libxdamage1 libxrandr2 libxtst6 libxi6 libasound2 libxkbfile1
+          (cd "$UI" && npm ci && npm run build)
+          PYTHON=python bash desktop/build_linux.sh "$APP"
+
+      - name: Build and self-test (macOS)
+        if: matrix.system == 'macos'
+        run: PYTHON=python bash desktop/build_macos.sh "$APP"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.app }}-${{ matrix.system }}
+          path: desktop/dist/*-${{ matrix.system }}-*.zip
+          compression-level: 0
+          retention-days: 30

@@ -42,13 +42,27 @@
                     <li>Each view is also scored alone, as a consistency check; views that disagree, or missing views, raise a flag</li>
                 </ol>
 
-                <h1>3. Usage</h1>
-                <ol>
-                    <li>Sign in and open <strong>Balsuraksha</strong> from the Services menu</li>
-                    <li>Add one to four photos (JPG, PNG, BMP or WebP, up to 25 MB each) and, if available, tick <strong>Provide clinical measurements</strong></li>
-                    <li>Press <strong>Analyze</strong>, then review the findings, the views and the QC notes</li>
-                    <li>Download the Word report or the JSON result, or start a new analysis</li>
-                </ol>
+                <h1>3. User Guide</h1>
+                <h2>3.1 Upload</h2>
+                <p>Sign in and open <strong>Balsuraksha</strong> from the Services menu, then press <strong>Launch Interactive Service</strong>. Add the front, right, left and back photos (JPG, PNG, BMP or WebP, up to 25 MB each) and press <strong>Analyze</strong>. Use good light, the same distance in every photo, the child facing the camera and a plain background.</p>
+                <h2>3.2 Add clinical measurements (optional)</h2>
+                <p>Tick <strong>Provide clinical measurements</strong> to enter the 13 inputs (height, weight, MUAC and so on). Without them the model runs on the photos alone, which is weak.</p>
+                <h2>3.3 Read the summary</h2>
+                <p>The top bar shows views used, confidence, the screening result and whether clinical inputs were used. The <strong>Findings</strong> tab shows class probabilities and flags. A flag is never a diagnosis.</p>
+                <h2>3.4 Check the views</h2>
+                <p>The <strong>Views</strong> tab scores each photo on its own. If the views disagree, or fewer than four were supplied, treat the result with extra caution and consider retaking the photos.</p>
+                <h2>3.5 Download</h2>
+                <p><strong>Report (Word, .docx)</strong> and <strong>JSON</strong> (without images). Photos are not included in either file.</p>
+                <h2>3.6 What the labels mean</h2>
+                <ul>
+                    <li><strong>Confidence</strong>: green &ge; 0.90, amber &ge; 0.70, red below. It is the model's probability, not a measured accuracy</li>
+                    <li><strong>Clinical inputs: zeros</strong>: no measurements were given; the model then runs on images only, which is weak</li>
+                    <li><strong>Flags</strong>: for example, views that disagree or missing views</li>
+                    <li>The <em>wasting_underweight</em> and <em>stunting</em> inputs come from the same measurements that define the labels; filling them in makes the result mostly restate them</li>
+                </ul>
+
+                <h2>3.7 Desktop app</h2>
+                <p>The <strong>Run Locally</strong> tab offers Balsuraksha as an app for Windows, Linux, Arch Linux and macOS (Apple Silicon). It shows the same pages. The analysis runs on the TANUH server, so an internet connection is needed and the photos are sent to the server, as on the website. The app contains no model files.</p>
 
                 <h1>4. API</h1>
                 <p>Base path <code>/malnutrition/api/v1</code>. Sign-in is not switched on yet: it will follow the platform's authentication model. Until then, upload fully de-identified test images only, and the service accepts a limited number of analyses at a time (HTTP 429 when busy), photos up to 25 MB and 50 megapixels (HTTP 413), and only JPEG, PNG, BMP and WebP.</p>

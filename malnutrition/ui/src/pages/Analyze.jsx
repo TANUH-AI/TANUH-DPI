@@ -1,6 +1,7 @@
 import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { HostContext } from '../host.js';
 import { analyze, netMessage } from '../api.js';
+import { DESKTOP } from '../config.js';
 import Results from '../components/Results.jsx';
 import Upload from '../components/Upload.jsx';
 import Icon from '../components/Icons.jsx';
@@ -39,7 +40,7 @@ export default function Analyze({ stageNames, status, refreshStatus, go }) {
       <p className="svc-sub">Upload the front, right, left and back photos of a child to get a screening result, then review each view and the model's confidence.</p>
       <div className="nbox">
         <div><Icon name="clock" size={15} /><span><b>Note:</b> processing takes a few seconds on CPU (the first request loads the models). <b>Please do not close or refresh this tab</b> while processing is in progress.</span></div>
-        <div><Icon name="lock" size={15} /><span><b>Privacy:</b> the photos, result and clinical values are kept in server memory only (recent analyses, expiring after a while) and are never written to disk. File names are not stored.</span></div>
+        <div><Icon name="lock" size={15} /><span><b>Privacy:</b> {DESKTOP && 'the photos and clinical values are sent to the TANUH server (dpi.tanuh.ai) for analysis; '}the photos, result and clinical values are kept in server memory only (recent analyses, expiring after a while) and are never written to disk. File names are not stored.</span></div>
         <div><Icon name="file" size={15} /><span><b>Limit:</b> up to four photos, <b>JPG / PNG / BMP / WebP</b>, up to <b>25 MB</b> each.</span></div>
         <div className="drow" role="note" aria-label="Disclosures"><Icon name="alert" size={15} /><span><b>Disclosures:</b>{' '}
           {['AI generated', 'Not an approved tool', 'Should not be used for clinical judgement', 'Upload only de-identified images, never photos of identifiable children'].map((t, i) =>

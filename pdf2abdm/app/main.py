@@ -671,8 +671,9 @@ async def validate_fhir(request: Request):
 
 @app.get("/downloads/{filename}", tags=["Downloads"],
          summary="Download a desktop executable")
-async def download_executable(filename: str):
-    """Serve executable from local disk (mounted from /opt/downloads on host)."""
+def download_executable(filename: str):
+    """Serve executable from local disk (mounted from /opt/downloads on host); KaryoAI and Balsuraksha apps that are
+    not there are fetched from the private bucket first."""
     from common.downloads import get_local_path, ALLOWED_FILES
     from fastapi.responses import FileResponse
 
@@ -692,7 +693,7 @@ async def download_executable(filename: str):
 
 @app.get("/downloads", tags=["Downloads"],
          summary="List available desktop executables")
-async def list_downloads():
+def list_downloads():
     from common.downloads import list_available_downloads
     return {"downloads": list_available_downloads()}
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import Icon from '../components/Icons.jsx';
+import { DESKTOP } from '../config.js';
 
 const CAPS = [
   ['t', 'camera', 'Multi-view Photos', 'Front, right, left and back photos of the child. An EfficientNet-B2 network scores every view and the features are averaged.'],
@@ -25,7 +26,7 @@ export default function Home({ go }) {
           <div className="btns">
             <button className="btn p" onClick={() => go('analyze')}><Icon name="rocket" size={16} />Launch Interactive Service</button>
             <button className="btn" onClick={() => go('guide')}><Icon name="book" size={16} />Read User Guide</button>
-            <button className="btn" onClick={() => go('api')}><Icon name="code" size={16} />API Access</button>
+            {!DESKTOP && <a className="btn" href="https://github.com/TANUH-AI/TANUH-DPI/tree/main/malnutrition" target="_blank" rel="noopener noreferrer"><Icon name="github" size={16} />Github</a>}
           </div>
         </div>
         <div className="demo" aria-hidden="true">

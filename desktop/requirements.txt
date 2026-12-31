@@ -1,0 +1,7 @@
+pywebview>=5.4,<7
+certifi
+pyinstaller>=6.11,<7
+pillow>=10
+# Linux: the window's browser engine is packed with the app, so it does not depend on the distribution's WebKit.
+PySide6>=6.8; sys_platform == "linux"
+qtpy>=2.4; sys_platform == "linux"

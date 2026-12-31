@@ -83,7 +83,7 @@
         if (docsTrigger) docsTrigger.classList.remove('active');
 
         const servicesTabs = ['PDF2FHIR', 'PDF2NHCX', 'PrivacyFilter', 'ForgeryDetection', 'AudioASR', 'HeadCTReportChecker', 'Karyotype', 'Balasuraksha'];
-        const docsTabs = ['ClinicalDocs', 'InsuranceDocs', 'PrivacyDocs', 'ForgeryDocs', 'AudioDocs'];
+        const docsTabs = ['ClinicalDocs', 'InsuranceDocs', 'PrivacyDocs', 'ForgeryDocs', 'AudioDocs', 'KaryotypeDocs', 'BalasurakshaDocs'];
         
         if (servicesTabs.includes(tabName)) {
             const parent = document.getElementById(tabName);
@@ -253,10 +253,10 @@
                     else if (tabName === 'AudioASR' && window.AUDIO_launchService) AUDIO_launchService();
                     else if (tabName === 'HeadCTReportChecker' && window.CT_launchService) CT_launchService();
                     else if (tabName === 'Karyotype' || tabName === 'Balasuraksha') {
-                        // Open the analysis or the API page of the web app mounted in this tab
-                        const api = sessionStorage.getItem('pendingLaunchSubTab') === REACT_APPS[tabName].apiSubTab;
+                        // Open the analysis, Run Locally or API page of the web app mounted in this tab
+                        const sub = sessionStorage.getItem('pendingLaunchSubTab'), app = REACT_APPS[tabName];
                         sessionStorage.removeItem('pendingLaunchSubTab');
-                        mountReactApp(tabName, api ? 'api' : 'analyze');
+                        mountReactApp(tabName, sub && sub === app.apiSubTab ? 'api' : sub && sub === app.localSubTab ? 'local' : 'analyze');
                     }
                 }, 300);
             }
@@ -273,10 +273,10 @@
     // Built by frontend/Dockerfile into /karyoai/ and /balasuraksha/. Each exports mount(host, opts) from assets/embed.js and
     // draws itself into the tab, inside a shadow root: no frame, and its styles cannot leak into (or out of) this page.
     const REACT_APPS = {
-        Karyotype:    { base: '/karyoai/',       host: 'karyoai-host',       apiSubTab: 'karyo-api' },
-        Balasuraksha: { base: '/balasuraksha/',  host: 'balasuraksha-host',  apiSubTab: 'balasuraksha-api', config: 'config.js' },
+        Karyotype:    { base: '/karyoai/',       host: 'karyoai-host',       apiSubTab: 'karyo-api', localSubTab: 'karyo-runlocally', docsTab: 'KaryotypeDocs' },
+        Balasuraksha: { base: '/balasuraksha/',  host: 'balasuraksha-host',  apiSubTab: 'balasuraksha-api', localSubTab: 'balasuraksha-runlocally', docsTab: 'BalasurakshaDocs', config: 'config.js' },
     };
-    const REACT_APP_BUILD = '20261230';   // change when the apps are rebuilt, to skip cached copies of embed.js
+    const REACT_APP_BUILD = '20261231';   // change when the apps are rebuilt, to skip cached copies of embed.js
 
     function loadClassicScript(src) {
         return new Promise((resolve, reject) => {
@@ -288,7 +288,7 @@
         });
     }
 
-    // Mounts the tab's app once; when `route` is given, opens that page of it ('analyze' or 'api').
+    // Mounts the tab's app once; when `route` is given, opens that page of it ('analyze', 'local' or 'api').
     async function mountReactApp(tabName, route) {
         const app = REACT_APPS[tabName];
         const host = document.getElementById(app.host);
@@ -297,7 +297,7 @@
             app.ready = (async () => {
                 if (app.config) await loadClassicScript(app.base + app.config + '?v=' + REACT_APP_BUILD);
                 const mod = await import(app.base + 'assets/embed.js?v=' + REACT_APP_BUILD);
-                app.api = mod.mount(host, { embedded: true, route: route || null });
+                app.api = mod.mount(host, { embedded: true, route: route || null, openDocs: () => openTab(null, app.docsTab) });
                 const note = document.getElementById(app.host + '-note');
                 if (note) note.style.display = 'none';
             })().catch(err => {
@@ -339,6 +339,8 @@
             else if (fileName === 'privacydocs') { isDoc = true; docUrl = 'docs/privacyfilter.html'; }
             else if (fileName === 'forgerydocs') { isDoc = true; docUrl = 'docs/forgery.html'; }
             else if (fileName === 'audiodocs') { isDoc = true; docUrl = 'docs/audio.html'; }
+            else if (fileName === 'karyotypedocs') { isDoc = true; docUrl = 'docs/karyotype.html'; }
+            else if (fileName === 'balasurakshadocs') { isDoc = true; docUrl = 'docs/balasuraksha.html'; }
 
             if (isDoc) {
                 const response = await fetch(docUrl);

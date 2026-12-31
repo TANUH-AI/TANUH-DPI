@@ -44,14 +44,32 @@
                     <li>Review and report: manual corrections, Word and PDF report, JSON, karyogram image</li>
                 </ol>
 
-                <h1>3. Usage</h1>
-                <ol>
-                    <li>Sign in and open <strong>KaryoAI</strong> from the Services menu</li>
-                    <li>Upload one metaphase image (JPG, PNG, BMP or TIFF, up to 25 MB)</li>
-                    <li>Wait for the analysis, then review findings, chromosomes, pairs and the karyogram</li>
-                    <li>Relabel, pair, exclude or verify chromosomes; the karyotype is recomputed</li>
-                    <li>Download the report</li>
-                </ol>
+                <h1>3. User Guide</h1>
+                <h2>3.1 Upload</h2>
+                <p>Sign in and open <strong>KaryoAI</strong> from the Services menu, then press <strong>Launch Interactive Service</strong>. Drop one metaphase image (JPG, PNG, BMP or TIFF, up to 25 MB) and press <strong>Analyze image</strong>. Keep the tab open: it takes about 10 seconds to a minute.</p>
+                <h2>3.2 Read the summary</h2>
+                <p>The top bar shows objects detected, counted vs expected (46), the candidate karyotype, ambiguous pairs and how many chromosomes you verified. The <strong>Findings</strong> tab lists numerical and sex-chromosome candidates with their evidence. A candidate is never a diagnosis.</p>
+                <h2>3.3 Inspect chromosomes</h2>
+                <p>Click a box in the image, a table row, an id chip or a chromosome in the karyogram. The inspector shows class and top-3, length, centromere estimate, mask quality, pair and band profile. Switch the image between <strong>boxes</strong>, <strong>masks</strong> and <strong>classes</strong>.</p>
+                <h2>3.4 Correct</h2>
+                <ul>
+                    <li><strong>Relabel</strong>: change the class (pairs, karyogram and candidates are recomputed)</li>
+                    <li><strong>Exclude / Restore</strong>: remove debris or non-chromosomes from counts</li>
+                    <li><strong>Pair / Unpair</strong>: fix homologue pairs (same class only)</li>
+                    <li><strong>Mark verified</strong>: record that a person checked a chromosome</li>
+                </ul>
+                <h2>3.5 Download</h2>
+                <p><strong>Report (Word, .docx)</strong>, <strong>JSON</strong> (without images) and <strong>karyogram PNG</strong>. Corrections are listed in the log and in the files.</p>
+                <h2>3.6 What the labels mean</h2>
+                <ul>
+                    <li><strong>Centromere: estimated / uncertain / unmeasurable</strong>: geometric estimate from the mask width; not validated against expert annotation</li>
+                    <li><strong>Pair: confident / ambiguous</strong>: putative homologues; true homology cannot be shown from one image</li>
+                    <li><strong>Confidence of findings</strong> is capped at <em>medium</em> for automatic output</li>
+                    <li>Masks are AI-generated; a box-threshold mask is not instance segmentation</li>
+                </ul>
+
+                <h2>3.7 Desktop app</h2>
+                <p>The <strong>Run Locally</strong> tab offers KaryoAI as an app for Windows, Linux, Arch Linux and macOS (Apple Silicon). It shows the same pages. The analysis runs on the TANUH server, so an internet connection is needed and the image is sent to the server, as on the website. The app contains no model files.</p>
 
                 <h1>4. API</h1>
                 <p>Base path <code>/karyotype/api/v1</code>. Interactive reference: <code>/karyotype/api/v1/docs</code>. Sign-in is not switched on yet: it will follow the platform's authentication model, after which every call needs a developer token as <code>Authorization: Bearer &lt;token&gt;</code>. Until then, upload fully de-identified test images only, and the service accepts a limited number of jobs at a time and images up to 50 megapixels.</p>
